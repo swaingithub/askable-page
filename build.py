@@ -73,4 +73,6 @@ if __name__ == "__main__":
         if "--check" not in sys.argv:
             (HERE / "site").mkdir(exist_ok=True)
             (HERE / "site" / name).write_text(page, "utf-8")
+            if name == "index.html":  # the picture that a shared link shows
+                (HERE / "site" / "preview.png").write_bytes((HERE / "docs" / "preview.png").read_bytes())
         print(f"{name}: {len(page.encode()) / 1e6:.1f} MB")

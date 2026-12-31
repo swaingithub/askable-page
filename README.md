@@ -40,8 +40,8 @@ answer, but the page still showed the right line.
 
 These are small tests by the author, with short questions in English.
 
-- Written answers need a computer with a recent graphics chip. Tested in Chrome on a Mac. Phones
-  get the search only.
+- Written answers need a computer with a recent graphics chip, and Chrome, Edge or Brave. Tested in
+  Chrome on a Mac. Firefox on a Mac and phones get the search only. Safari is not tested yet.
 - It works best with English.
 - Scans don't work, because they have no text.
 - A page is 5 to 7 MB, plus the size of your file.
