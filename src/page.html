@@ -41,17 +41,19 @@ aside :focus-visible{outline-color:var(--black)}
 .scroll{flex:1;overflow:auto;padding:0 36px 32px;display:flex;flex-direction:column}
 h1{font:700 clamp(40px,4.7vw,76px)/1 var(--read);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere;margin:auto 0 28px;padding-top:28px;transition:font-size .25s}
 .answered h1{font-size:30px;letter-spacing:-.015em;margin-top:0}
-form{background:var(--black);color:#fff;border-radius:22px;padding:22px}
-form label{display:block;color:#b6bcc6;font-size:15px;margin:0 0 10px 4px}
-form>div:first-of-type{display:flex;background:#fff;color:var(--black);border-radius:999px;padding:5px}
-form>div:first-of-type:focus-within{outline:3px solid #8db2ff;outline-offset:2px}
-input[type=text]{flex:1;min-width:0;font:inherit;font-size:17px;color:inherit;background:none;border:0;padding:10px 6px 10px 18px;outline:0}
+/* The same field and the same list of questions as in DocuAsk. */
+.field{display:flex;align-items:center;gap:8px;background:#fff;color:var(--black);border:1px solid var(--black);border-radius:8px;padding:9px 9px 9px 0;min-height:62px}
+.field:focus-within{box-shadow:0 0 0 1.5px var(--black)}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:17px;color:inherit;background:none;border:0;padding:8px 6px 8px 20px;outline:0}
 input::placeholder{color:#5c626c;opacity:1}input::selection{background:var(--mark)}
-.main{font-weight:600;border:0;border-radius:999px;padding:10px 24px;background:var(--black);color:#fff}
-#go{background:var(--mark);color:var(--black)}#go:hover{background:#ffd91f}.main:disabled{opacity:.5;cursor:default}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.chips button{background:none;border:1px solid #555b65;border-radius:999px;color:#fff;padding:7px 14px;font-size:15px;text-align:left}
-.chips button:hover{border-color:#fff}form :focus-visible{outline-color:#8db2ff}
+#go{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:6px;background:var(--black);color:#fff}
+#go svg{width:20px;height:20px}#go:hover{background:#33373d}
+input:placeholder-shown+#go,#go:disabled{background:#ecece7;color:#7b8088}
+.main{font-weight:600;border:0;border-radius:6px;padding:10px 20px;background:var(--black);color:#fff}.main:disabled{opacity:.5;cursor:default}
+.asks{margin-top:26px;border-top:1px solid rgb(20 22 25/.28)}
+.asks button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgb(20 22 25/.28);padding:14px 4px;font-size:17px}
+.asks button::after{content:"→";font-size:18px}
+.asks button:hover{border-color:var(--black);text-decoration:underline;text-underline-offset:4px}
 
 /* The answer: a sheet of the document, with the marker on it. */
 #result{margin-top:18px}
@@ -82,13 +84,13 @@ details{margin-top:20px;font-size:15px}summary{cursor:pointer;width:fit-content;
 .ai .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;color:var(--black)}
 .ai .row:not(:has(>:not([hidden]):not(input))){display:none}
 .ai.ready{display:flex;justify-content:space-between;gap:16px}.ai.ready .row{margin:0}
-.ai .main{padding:8px 18px}.ai select{background:none;border:1px solid var(--black);border-radius:999px;padding:7px 10px;max-width:100%}
+.ai .main{padding:8px 18px}.ai select{background:none;border:1px solid var(--black);border-radius:6px;padding:7px 10px;max-width:100%}
 progress{width:100%;height:6px;accent-color:var(--black);margin-bottom:8px}
 
 /* The document, set like a magazine. */
 main{min-width:0;padding:22px clamp(28px,5vw,88px) 120px}
 .file{display:flex;align-items:center;gap:18px;min-height:42px;font-size:14px;color:var(--dim)}
-.plain{margin-left:auto;flex:none;background:none;border:1px solid var(--edge);border-radius:999px;padding:9px 18px;color:var(--ink)}.plain:hover{background:var(--hover)}
+.plain{margin-left:auto;flex:none;background:none;border:1px solid var(--edge);border-radius:8px;padding:9px 16px;color:var(--ink)}.plain:hover{background:var(--hover)}
 #contents{margin:44px 0 60px;columns:2;column-gap:40px}
 #contents button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 0;font-size:15px;color:var(--dim);break-inside:avoid}
 #contents button:hover{color:var(--ink);border-color:var(--ink)}
@@ -109,7 +111,7 @@ article{font:19px/1.62 var(--read)}
 @media(max-width:1100px){.entry{grid-template-columns:1fr;gap:6px}.entry .no{font-size:34px}.rule h2:empty{display:none}}
 @media(max-width:900px){
   .all{display:block}aside{position:static;height:auto}.top{padding:16px 18px 0}.scroll{overflow:visible;padding:0 18px 22px}
-  h1{font-size:44px;margin-top:0;padding-top:24px}.answered h1{font-size:26px}form{padding:18px}.sheet{padding:22px 20px}.found q{font-size:21px}.ai{margin-top:0}
+  h1{font-size:44px;margin-top:0;padding-top:24px}.answered h1{font-size:26px}.sheet{padding:22px 20px}.found q{font-size:21px}.ai{margin-top:0}
   main{padding:18px 18px 72px}#contents{margin:28px 0 36px;column-gap:20px}article{font-size:18px}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -133,9 +135,8 @@ article{font:19px/1.62 var(--read)}
     <div class="scroll" id="stage">
       <h1 id="name"></h1>
       <form id="form">
-        <label for="question">Ask this document</label>
-        <div><input type="text" id="question" autocomplete="off" maxlength="400" placeholder="Type a question"><button class="main" id="go" disabled>Ask</button></div>
-        <div class="chips" id="tries"></div>
+        <label class="unseen" for="question">Ask about this document</label>
+        <div class="field"><input type="text" id="question" autocomplete="off" maxlength="400" placeholder="Ask about this document"><button id="go" aria-label="Ask" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button></div>
       </form>
       <section id="result" hidden aria-live="polite">
         <div class="sheet" id="sheet">
@@ -149,6 +150,7 @@ article{font:19px/1.62 var(--read)}
         </div>
         <button class="link" id="link" type="button" hidden>Copy a link to this question</button>
       </section>
+      <div class="asks" id="tries"></div>
       <div class="ai" id="ai">
         <progress id="bar" max="1" hidden aria-label="Getting the AI ready"></progress>
         <p id="state" role="status"></p>

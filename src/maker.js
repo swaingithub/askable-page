@@ -283,6 +283,7 @@ $("theme").onclick = () => {
 themed();
 const demo = [...$("demo").children], marked = [...document.querySelectorAll(".sheet span")], answers = [2, 1, 0];
 const point = (n) => {
+  $("typed").textContent = demo[n].textContent;
   demo.forEach((button, i) => button.setAttribute("aria-pressed", i === n));
   marked.forEach((line, i) => line.classList.toggle("on", i === answers[n]));
 };

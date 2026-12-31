@@ -35,9 +35,9 @@ body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.55 var(--ui)}
 a{color:inherit;text-underline-offset:4px}
 p,h1,h2,h3{margin:0}
 button{font:inherit;cursor:pointer;color:inherit}
-.main{font-weight:600;background:var(--ink);color:var(--desk);border:0;border-radius:999px;padding:13px 26px}
+.main{font-weight:600;background:var(--ink);color:var(--desk);border:0;border-radius:8px;padding:13px 24px}
 .main:hover{background:light-dark(#33373d,#fff)}
-.plain{background:none;border:1px solid var(--edge);border-radius:999px;padding:12px 22px}
+.plain{background:none;border:1px solid var(--edge);border-radius:8px;padding:12px 20px}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid light-dark(#2459c9,#8db2ff);outline-offset:3px}
 .wide{max-width:1240px;margin:0 auto;padding:0 40px}
@@ -50,7 +50,7 @@ button:disabled{opacity:.45;cursor:default}
 .say{margin:auto 0;padding:24px 0;max-width:580px}
 h1{font:700 clamp(42px,4.9vw,74px)/1.03 var(--read);letter-spacing:-.025em;text-wrap:balance}
 .lead{font-size:20px;color:var(--dim);margin:22px 0 32px;max-width:30em}
-.drop{border:1.5px dashed var(--edge);border-radius:18px;background:var(--paper);padding:24px;display:flex;align-items:center;gap:20px;transition:border-color .15s}
+.drop{border:1.5px dashed var(--edge);border-radius:10px;background:var(--paper);padding:24px;display:flex;align-items:center;gap:20px;transition:border-color .15s}
 .drop.over{border-style:solid;border-color:var(--ink)}
 .drop p{font-size:15px;line-height:1.4;color:var(--dim)}.drop strong{display:block;color:var(--ink);font-size:17px}.drop button{margin-left:auto;flex:none}
 .safe{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--dim);margin-top:18px}.safe svg{flex:none;width:18px;height:18px}
@@ -69,20 +69,21 @@ h1{font:700 clamp(42px,4.9vw,74px)/1.03 var(--read);letter-spacing:-.025em;text-
 .sheet b{display:block;font-size:23px;line-height:1.2;margin-bottom:12px}
 .sheet span{background:linear-gradient(#ffe45c,#ffe45c) no-repeat 0 55%/0 88%;transition:background-size 0s;padding:1px 0}
 .sheet span.on{background-size:100% 88%;transition:background-size .7s cubic-bezier(.3,.7,.3,1)}
-.talk{position:relative;margin:-62px -20px 0 64px;background:#141619;color:#fff;padding:22px 24px;border-radius:14px}
-.talk p{font-size:15px;color:#b6bcc6;margin-bottom:12px}
-.talk div{display:flex;flex-wrap:wrap;gap:8px}
-.talk button{background:none;border:1px solid #555b65;border-radius:999px;color:#fff;padding:8px 15px;font-size:15px}
-.talk button:hover{border-color:#fff}
-.talk button[aria-pressed=true]{background:#ffe45c;border-color:#ffe45c;color:#141619;font-weight:600}
+.talk{position:relative;margin:-58px -20px 0 64px}
+.typed{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #141619;border-radius:8px;padding:9px 9px 9px 20px;min-height:64px;box-shadow:0 20px 40px -24px rgb(0 0 0/.5)}
+.typed svg{box-sizing:border-box;flex:none;width:44px;height:44px;padding:12px;border-radius:6px;background:#141619;color:#fff}
+#demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#demo button{background:none;border:1px solid #141619;border-radius:6px;color:#141619;padding:8px 14px;font-size:15px}
+#demo button:hover{background:rgb(20 22 25/.08)}
+#demo button[aria-pressed=true]{background:#141619;color:#fff}
 
 /* The document that was chosen */
-form{border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:26px}
+form{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:26px}
 form h2{font:700 23px/1.25 var(--read);overflow-wrap:anywhere}
 .dim{color:var(--dim);font-size:15px}
 label.field,fieldset{display:block;border:0;padding:0;margin:18px 0 0;font-weight:600;font-size:16px}
 legend{padding:0}form small{display:block;font-weight:400;color:var(--dim);font-size:14px}
-input[type=text]{display:block;width:100%;font:inherit;font-weight:400;color:inherit;background:var(--desk);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin-top:8px}
+input[type=text]{display:block;width:100%;font:inherit;font-weight:400;color:inherit;background:var(--desk);border:1px solid var(--edge);border-radius:8px;padding:10px 14px;margin-top:8px}
 input::placeholder{color:var(--dim);opacity:.8}
 .check{display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:16px}.check input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
@@ -119,7 +120,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;font-size:15px;color:var(
   .facts{padding:72px 0}.facts .wide{grid-template-columns:1fr;gap:36px}.wide{padding-left:24px;padding-right:24px}
 }
 @media(max-width:560px){
-  .drop{flex-direction:column;align-items:stretch}.drop button{margin:0}.sheet{padding:28px 24px 84px;font-size:16px}.talk{margin:-56px 0 0 20px;padding:18px}
+  .drop{flex-direction:column;align-items:stretch}.drop button{margin:0}.sheet{padding:28px 24px 84px;font-size:16px}.talk{margin:-56px 0 0 20px}
   .facts dl>div{grid-template-columns:1fr;gap:4px}.right nav{gap:16px}.right nav a[href*=github]{display:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sheet span.on{transition:none}}
@@ -173,7 +174,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;font-size:15px;color:var(
       </nav>
       <div class="show">
         <div class="sheet"><b>5. Living in the flat</b><span>At most four people may live in the flat.</span> Visitors can stay up to 14 nights in a row. <span>One cat or one small dog is fine;</span> the tenant pays for any scratches. Between 10 pm and 6 am it must be quiet in the building. <span>Rubbish is collected on Mondays and Thursdays.</span> One parking space, number 17, belongs to the flat.</div>
-        <div class="talk"><p>Ask this rental agreement</p><div id="demo"><button type="button">When is the trash picked up?</button><button type="button">Can I have a pet?</button><button type="button">How many can live here?</button></div></div>
+        <div class="talk"><div class="typed" aria-hidden="true"><span id="typed">Ask about this document</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></div><div id="demo"><button type="button">When is the trash picked up?</button><button type="button">Can I have a pet?</button><button type="button">How many can live here?</button></div></div>
       </div>
     </div>
   </div>
