@@ -8,9 +8,11 @@ const bytesOf = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const table = new Int8Array(bytesOf($("vectors").textContent).buffer);
 const minds = Int8Array.from(bytesOf($("minds").textContent)); // what each line means
 let mind = null; // the small search AI: a moment after the page opens
-const { rank, lacks, words, spelled, meaning, dot, like, rare, having, lines, titles, everyWord, ASKING } = makeSearch(doc, table, minds, (question) => mind?.(question));
+const { rank, lacks, english, words, spelled, meaning, dot, like, rare, having, lines, titles, everyWord, ASKING } = makeSearch(doc, table, minds, (question) => mind?.(question));
 const LOOK = { floor: 0.85, least: 120, most: 900 }; // the lines that the AI gets first
 const FITS = 2.6; // from this score on, a line answers even when it uses other words
+const FOREIGN = lines.slice(0, 200).filter((line) => english(line.t)).length > Math.min(200, lines.length) / 2;
+const DOUBT = 2.4; // below this one, the best line is often not the right one
 const SURE = 2.2; // below this score, the document may not answer the question
 
 function choose(ranked, { floor, least, most }) {
@@ -53,7 +55,7 @@ const WHOLE = new Set(words(`${doc.title} ${doc.file.replace(/\.\w+$/, "")} ${do
   document agreement contract policy policies rule text page file report guide manual book handbook content contents topic section chapter`));
 
 // "Company policy", alone at the top: that is a name and no answer.
-const isTitle = (line) => line.words.length < 6 && !/[.!?:;]$/.test(line.t);
+const isTitle = (line) => line.words.length < 6 && !/[.!?:;।。؟]$/.test(line.t);
 
 function kindOf(question) {
   const about = words(question).filter((w) => !ASKING.has(w));
@@ -550,7 +552,7 @@ function questions() { // what else could be asked: earlier questions, then the 
 function ask(question, before) {
   question = question.trim();
   if (before === undefined && current && shown.length) before = { text: current.full.slice(-300), line: shown[0] };
-  if (!question) return $("question").focus();
+  if (!/[\p{L}\p{N}]/u.test(question)) return $("question").focus(); // empty, or only signs
   $("question").value = question;
   if (matchMedia("(min-width:901px)").matches) $("question").select(); // so the next one replaces it
   if (current && !current.done) { current.done = true; ai.engine?.interruptGenerate(); }
@@ -566,8 +568,12 @@ function ask(question, before) {
   $("asked").textContent = question;
   $("link").textContent = "Copy a link to this question";
   const { kind, ranked, chosen } = current;
-  const best = kind === "explain" ? chosen : kind === "summary" ? [] : related(ranked);
-  show(best, true, kind === "explain" ? 6 : 1);
+  // Not sure of one line: then the three best stand side by side, and the reader decides.
+  const open = kind === "short" && !lacks(current.question) && ranked[0].score < DOUBT;
+  const best = kind === "explain" ? chosen : kind === "summary" || (FOREIGN && !english(current.question)) ? []
+    : open ? ranked.slice(0, 3).filter((r) => r.score >= 0.6 * ranked[0].score).map((r) => r.line) : related(ranked);
+  $("from").textContent = open && best.length > 1 ? "One of these lines may help" : "From the document";
+  show(best, true, kind === "explain" ? 6 : open ? 3 : 1);
   $("context").hidden = !current.before;
   $("last").textContent = current.before?.text || "";
   $("topics").hidden = true;
@@ -581,13 +587,14 @@ const unsaidOf = (job) => unsaid(job.question).slice(0, 3).map((word) => `"${wor
 
 function hint({ kind, ranked, question }, count, looked = false) { // how sure the search is
   if (kind === "summary") return subjects().length ? "" : "Ask about one thing in the document.";
+  if (!english(question) && FOREIGN) return "This document is in another language than your question. Please ask in its language.";
   const gone = lacks(question);
   if (gone) return `I see no ${gone} in this document.${count ? " This comes closest." : ""}`;
   const other = unsaidOf({ question });
   // When the AI found nothing either and a word is missing, a good score can be wrong.
   if (kind === "explain" || (ranked[0].score >= SURE && !(looked && other))) return "";
-  return `${looked ? "I found no clear answer. " : ""}${other ? `The document doesn't use the word ${other}. ` : ""}${
-    count === 1 ? "This line" : "These lines"} ${count === 1 ? "comes" : "come"} closest.`;
+  return `${looked ? "I found no clear answer. " : ""}${other ? `The document doesn't use the word ${other}.` : ""}${
+    count === 1 ? " This line comes closest." : ""}`.trim();
 }
 
 function write(job) {
@@ -604,7 +611,10 @@ function write(job) {
         format(text);
         const from = sourceOf(text, used).map((r) => r.line);
         // The line it comes from is always among those that are shown.
-        if (from.length && job.kind === "short" && !shown.includes(from[0])) show([from[0], ...shown].slice(0, 3), true);
+        if (from.length && job.kind === "short" && (!shown.includes(from[0]) || $("sheet").classList.contains("many"))) {
+          show([from[0], ...shown.filter((line) => line !== from[0])].slice(0, 3), true); // the AI has decided
+          $("from").textContent = "From the document";
+        }
         else if (from.length && job.kind === "short" && doc.sections.length > 1) { // the AI agrees with the best line
           const near = shown.filter((line) => line.s === from[0].s);
           if (near.length < shown.length && near[0] === from[0]) show(near, false);

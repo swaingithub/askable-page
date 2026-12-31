@@ -191,7 +191,9 @@ async function open(file) {
       : [(await file.text()).split(/\r?\n/).map((t) => ({ t, big: false }))];
     const { sections, lines } = linesOf(pages);
     const text = lines.map((line) => line.t).join(" ");
-    if (text.length < 20) throw problem("This document has no text to read. It may be a scan, which is only pictures of pages.");
+    if (text.length < (kind === "pdf" ? 20 : 1)) {
+      throw problem(kind === "pdf" ? "This document has no text to read. It may be a scan, which is only pictures of pages." : "This file is empty.");
+    }
     const letters = text.match(/\p{L}/gu) || [], latin = text.match(/\p{Script=Latin}/gu) || [];
     now = { file, kind, sections, lines, text, work: learn({ sections, lines }) };
     $("name").textContent = file.name;

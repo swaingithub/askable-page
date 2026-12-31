@@ -47,6 +47,14 @@ When a page is on a website, a link can open it with a question: `page.html#ask=
 It is best with documents of a few pages. In a 51-page technical manual, the right line was in the
 top 3 for only 4 of 12 questions.
 
+A harder test with three new documents and 93 questions in ten styles, such as typos, single words,
+slang and people who only tell what happened ("The treadmill is making a strange noise"): the right
+line was first for 61 and among the lines on the page for 73. Direct questions were all right, but
+only 4 of 12 of those stories had the right line first.
+
+The larger AI was asked 14 questions about things that are not in the documents, and it invented
+no answer.
+
 Written answers (1.1 GB model): of 42 questions about two documents, 30 answers came from the right
 line at the first try, 1 from a wrong one, and for 11 it gave no answer. Then the marked line stands
 alone. The 0.4 GB model makes more mistakes.

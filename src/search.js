@@ -1,13 +1,14 @@
 // The search: which lines of a document answer a question? No page and no AI is needed here.
 // makeSearch(doc, table, minds, think) takes the document, the meaning of its words, what each
 // line means as a whole, and the small AI that says the same about a question (see mind.js).
-const WEIGHTS = { word: 1, title: 0.7, near: 0.33, mean: 0.5, kind: 0.25, from: 0.2, other: 0.65, heading: 0.1, asking: 0.15, mind: 4, thing: 1.2 };
+const WEIGHTS = { word: 1, title: 0.7, near: 0.33, mean: 0.5, kind: 0.25, from: 0.2, other: 0.65, heading: 0.1, asking: 0.15, mind: 4, thing: 1.2, name: 2 };
 
 function makeSearch(doc, table, minds, think, W = WEIGHTS) {
   const STOP = new Set(doc.stop), ASKING = new Set(doc.asking), size = doc.size;
-  const stem = (w) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y`
+  const ODD = { knives: "knife", children: "child", kids: "child", kid: "child", feet: "foot", teeth: "tooth", men: "man", women: "woman", wives: "wife" };
+  const stem = (w) => ODD[w] || (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y`
     : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
-  const split = (text) => text.toLowerCase().normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+  const split = (text) => text.toLowerCase().normalize("NFC").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/[\p{L}\p{M}\p{N}]+/gu) || [];
   const words = (text) => split(text).filter((w) => !STOP.has(w)).map(stem);
   const spelled = (text) => [...new Set(split(text).filter((w) => !STOP.has(w)))];
 
@@ -28,7 +29,8 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
   const like = (a, b) => (a === b ? 1 : dot(vector(a), vector(b)));
 
   const lines = doc.lines.map((line, n) => ({ ...line, n, words: words(line.t), spelled: spelled(line.t),
-    meaning: meaning(line.t), title: doc.sections[line.s] }));
+    meaning: meaning(line.t), title: doc.sections[line.s],
+    name: n < 3 && line.t.length < 90 && !/[.!?:;,।。؟]$/.test(line.t) }));
   const titles = doc.sections.map((name) => ({ words: words(name), spelled: spelled(name) }));
   const having = new Map();
   for (const line of lines) for (const w of new Set(line.words)) having.set(w, (having.get(w) || 0) + 1);
@@ -49,7 +51,8 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
     { name: "address", asked: /\baddress(es)?\b|\blocat(ed|ion)\b|\b(where is|which) (the |my |your |this )?(flat|house|home|office|building|property|company|shop|hotel|school|apartment|room)\b/i,
       is: (t) => /\d/.test(t) && /\b\p{Lu}[\p{L}.]+ (Road|Rd|Street|St|Avenue|Ave|Lane|Square|Boulevard|Drive|Highway|Nagar|Marg|Colony|Sector|Block|Plaza|Park|Gate|Way)\b|\b(Sector|Block|Plot|Flat|P\.? ?O\.? Box) \d|\p{L}(straße|strasse|platz|weg) \d/u.test(t) },
     { name: "name", asked: /\bwho (is|are|was|owns|wrote|made|will be)\b|\bnames?\b/i, quiet: true,
-      is: (t) => /[\p{Ll},(:] \p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+/u.test(t) },
+      is: (t) => /[\p{Ll},(:] \p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+|\b(Mr|Mrs|Ms|Dr|Prof)\.? \p{Lu}\p{Ll}/u.test(t) },
+    { name: "place", asked: /^\W*(so |and |hi,? )?where('s| is| are) (the|your|my|this) [\p{L}-]+\W*$/iu, quiet: true, is: (t) => THINGS[2].is(t) },
   ];
   const thingOf = (question) => THINGS.find((thing) => thing.asked.test(question));
   // What a question asks for that is nowhere in the document, like "phone number".
@@ -67,6 +70,9 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
     if (/\bwhere\b/.test(q)) kinds.push((t) => (PLACE.test(t) ? 1 : 0));
     return kinds;
   }
+
+  // The search AI knows English. In Hindi it would only add noise, so there the words decide.
+  const english = (text) => (text.match(/\p{Script=Latin}/gu) || []).length * 2 >= (text.match(/\p{L}/gu) || []).length;
 
   function rank(question) {
     const asked = spelled(question).map((w) => {
@@ -89,7 +95,7 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
     const close = lines.map((line) => dot(line.meaning, wanted));
     const mean = close.reduce((a, b) => a + b, 0) / close.length;
     const spread = Math.sqrt(close.reduce((sum, c) => sum + (c - mean) ** 2, 0) / close.length) || 1;
-    const kinds = kindsOf(question), thing = thingOf(question), mind = think?.(question);
+    const kinds = kindsOf(question), thing = thingOf(question), mind = english(question) ? think?.(question) : undefined;
     return lines.map((line, i) => {
       let fit = 0;
       asked.forEach((a, k) => {
@@ -106,8 +112,9 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
       if (kinds.length) score += W.kind * Math.max(...kinds.map((kind) => kind(line.t)));
       if (thing?.is(line.t)) score += W.thing;
       if (line.words.length < 3) score -= W.heading; // a heading or a crumb
+      if (line.name) score -= W.name; // the name of the document is no answer
       return { line, score };
     }).sort((a, b) => b.score - a.score);
   }
-  return { rank, lacks, words, spelled, meaning, dot, like, unit, rare, having, lines, titles, everyWord, stem, ASKING };
+  return { rank, lacks, english, words, spelled, meaning, dot, like, unit, rare, having, lines, titles, everyWord, stem, ASKING };
 }
