@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<!--
+Made with Askable Page (MIT licence). Inside are WebLLM by the MLC AI team and, in the tool,
+PDF.js by Mozilla (both Apache Licence 2.0, https://www.apache.org/licenses/LICENSE-2.0), and
+word meanings from potion-multilingual-128M by Minish (MIT licence).
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- No address at all is allowed, so a document can't leave this computer. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Make a page that answers questions</title>
+<style>
+:root{color-scheme:light dark;--desk:light-dark(#e6e9ed,#101215);--paper:light-dark(#fff,#1a1d21);--ink:light-dark(#15181d,#eceef1);--dim:light-dark(#59606b,#a0a7b2);--line:light-dark(#b9c0ca,#434952);--mark:light-dark(#ffe45c,#6d5b00);--wrong:light-dark(#a3260f,#ff9d87);--read:Charter,"Iowan Old Style","Source Serif 4",Georgia,serif;--ui:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 var(--ui)}
+main{max-width:680px;margin:0 auto;padding:56px 20px 80px}
+h1{font:700 38px/1.12 var(--read);margin:0 0 12px;text-wrap:balance}
+h1 mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+p{margin:0 0 12px;max-width:62ch}.dim{color:var(--dim);font-size:15px}
+.drop{background:var(--paper);border:2px dashed var(--line);border-radius:8px;padding:40px 24px;margin:28px 0 12px;text-align:center}
+.drop.over{border-color:var(--ink);border-style:solid}.drop p{margin:0 auto 14px}
+form{background:var(--paper);border-radius:8px;padding:28px clamp(16px,5vw,32px);margin-top:28px}
+form h2{font:700 24px/1.25 var(--read);margin:0 0 4px;overflow-wrap:anywhere}
+label.field,fieldset{display:block;border:0;padding:0;margin:20px 0 0;font-weight:600}
+legend{padding:0;font-weight:600}small{display:block;font-weight:400;color:var(--dim);font-size:14px}
+input[type=text]{display:block;width:100%;font:inherit;font-weight:400;color:inherit;background:transparent;border:1px solid var(--dim);border-radius:6px;padding:10px 12px;margin-top:8px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:20px 0}.check input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--ink)}
+button{font:inherit;font-weight:600;cursor:pointer;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:11px 18px}
+button.plain{background:none;color:inherit;border:0;padding:11px 0;margin-left:16px;text-decoration:underline;text-underline-offset:3px;font-weight:400}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid light-dark(#2459c9,#8db2ff);outline-offset:2px}
+progress{width:100%;height:6px;accent-color:var(--ink)}
+#state{margin-top:16px}
+a{color:inherit;text-underline-offset:3px}
+.wrong{color:var(--wrong)}.note{border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Turn a document into a page that <mark>answers questions</mark></h1>
+  <p>Drop a document below and save the page it becomes. Send that page to anyone: they type a question, and it marks the line that answers it.</p>
+  <p class="dim">Your document stays on this computer. This page has no server and can't send anything. <a href="example.html" id="example" hidden>See a finished page</a></p>
+  <div class="drop" id="drop">
+    <p id="hint">Drop a PDF, text or Markdown file here</p>
+    <button id="choose" type="button" disabled>Loading …</button>
+    <input type="file" id="file" accept=".pdf,.txt,.md" hidden aria-label="Document">
+    </div>
+  <form id="form" hidden>
+    <h2 id="name"></h2>
+    <p class="dim" id="about"></p>
+    <label class="field">Title of the page<input type="text" id="title" maxlength="120" required></label>
+    <fieldset>
+      <legend>Questions to suggest <small>Up to three that readers often have. You can leave these empty.</small></legend>
+      <input type="text" class="ask" maxlength="200" aria-label="First question" placeholder="How much is the deposit?">
+      <input type="text" class="ask" maxlength="200" aria-label="Second question">
+      <input type="text" class="ask" maxlength="200" aria-label="Third question">
+    </fieldset>
+    <label class="check"><input type="checkbox" id="original" checked><span>Include the original file <small id="size"></small></span></label>
+    <button id="save">Save the page</button><button class="plain" type="button" id="other">Use another document</button>
+    <p class="dim note">Everyone who gets the page can read the whole document, so only send it to people who may.</p>
+  </form>
+  <progress id="bar" max="1" hidden aria-label="Working"></progress>
+  <p id="state" role="status"></p>
+</main>
+<script type="application/json" id="shared">{{SHARED}}</script>
+<script type="text/plain" id="words">{{WORDS}}</script>
+<script type="text/plain" id="vectors">{{VECTORS}}</script>
+<script type="text/plain" id="page">{{PAGE}}</script>
+<script type="text/plain" id="pdf">{{PDF}}</script>
+<script type="text/plain" id="pdfworker">{{PDFWORKER}}</script>
+<script type="text/plain" id="library">{{LIBRARY}}</script>
+<script type="module">
+{{SCRIPT}}
+</script>
+</body>
+</html>
