@@ -49,8 +49,9 @@ top 3 for only 4 of 12 questions.
 
 A harder test with three new documents and 93 questions in ten styles, such as typos, single words,
 slang and people who only tell what happened ("The treadmill is making a strange noise"): the right
-line was first for 61 and among the lines on the page for 73. Direct questions were all right, but
-only 4 of 12 of those stories had the right line first.
+line was first for 61 and among the lines on the page for 71. Direct questions were all right, but
+only 4 of 12 of those stories had the right line first. A few rules were improved after looking at two
+of these documents, so new documents may do a little worse.
 
 The larger AI was asked 14 questions about things that are not in the documents, and it invented
 no answer.

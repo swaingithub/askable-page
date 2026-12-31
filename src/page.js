@@ -12,7 +12,7 @@ const { rank, lacks, english, words, spelled, meaning, dot, like, rare, having, 
 const LOOK = { floor: 0.85, least: 120, most: 900 }; // the lines that the AI gets first
 const FITS = 2.6; // from this score on, a line answers even when it uses other words
 const FOREIGN = lines.slice(0, 200).filter((line) => english(line.t)).length > Math.min(200, lines.length) / 2;
-const DOUBT = 2.4; // below this one, the best line is often not the right one
+const DOUBT = 2.4, TIE = 0.15; // a weak best line, with the next one right behind it: show both
 const SURE = 2.2; // below this score, the document may not answer the question
 
 function choose(ranked, { floor, least, most }) {
@@ -569,7 +569,8 @@ function ask(question, before) {
   $("link").textContent = "Copy a link to this question";
   const { kind, ranked, chosen } = current;
   // Not sure of one line: then the three best stand side by side, and the reader decides.
-  const open = kind === "short" && !lacks(current.question) && ranked[0].score < DOUBT;
+  const open = kind === "short" && !lacks(current.question) && ranked[0].score < DOUBT
+    && ranked.length > 1 && ranked[0].score - ranked[1].score < TIE;
   const best = kind === "explain" ? chosen : kind === "summary" || (FOREIGN && !english(current.question)) ? []
     : open ? ranked.slice(0, 3).filter((r) => r.score >= 0.6 * ranked[0].score).map((r) => r.line) : related(ranked);
   $("from").textContent = open && best.length > 1 ? "One of these lines may help" : "From the document";
