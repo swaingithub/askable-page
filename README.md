@@ -35,6 +35,9 @@ removed, but it still makes mistakes. That is why every answer shows its lines.
 | Company policy, 1 page, never seen before | 30 of 30, one or two incomplete |
 | Shell manual, 51 pages | 5 of 6 |
 
+The 0.4 GB model is much weaker: 16 of 24 on the rental agreement. In five more cases it wrote no
+answer, but the page still showed the right line.
+
 These are small tests by the author, with short questions in English.
 
 - Written answers need a computer with a recent graphics chip. Tested in Chrome on a Mac. Phones

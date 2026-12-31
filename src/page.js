@@ -171,7 +171,15 @@ const NOT_THERE = /could not find|\b(documents?|context|text|agreement|passages?
 
 function checked(text, job) {
   text = text.replace(/^\s*<think>[\s\S]*?(<\/think>|$)/, "").replace(/^\W*(Section|Page \d+)\b.*:?.*\n+/gm, (row) => (/^\W*Section:/.test(row) ? "" : row)).trim();
+  text = text.replace(/^the (?:provided )?(?:context|document) (?:explicitly |clearly )?(?:states|says|mentions|specifies) that\s+(\w)/i, (_all, first) => first.toUpperCase());
   text = text.replace(/^according to the (provided )?(context|document),?\s+(\w)/i, (_all, _p, _c, first) => first.toUpperCase());
+  // The smallest AI only names a line. That counts when it is the line that fits best.
+  const named = text.match(/^\W*the line that decides it is:?\s*["“]?(.+?)["”]?$/im);
+  if (named) {
+    text = named[1];
+    if (sourceOf(text, job)[0]?.line !== job.ranked[0].line) return "";
+  }
+  text = text.replace(/^\W*Section: [^"“\n]*["“]([^"”\n]+)["”]?/i, "$1"); // Section: 4. Repairs, where the text states "..."
   // "It does not mention blue, but it states that walls may be ...": the second half is the answer.
   const half = text.match(/^[^.\n]*\bnot\b[^.\n]*?,? but (?:it|the (?:document|context|agreement))?\s*(?:does )?(?:states?|says?|mentions?|specif(?:y|ies)) that (.+)/is);
   if (half) {
@@ -201,6 +209,9 @@ function checked(text, job) {
       return line && !used.has(line) && used.add(line);
     }).join("\n");
   }
+  // "Living in the flat" is only the heading above the line that answers.
+  const all = words(text), above = titles[job.ranked[0].line.s].words;
+  if (all.length && above.length && all.every((w) => above.includes(w)) && !/^\s*who\b/i.test(job.question)) return "";
   const fresh = [...new Set(words(text))].filter((w) => !asked.has(w));
   const backed = fresh.filter((w) => has.has(w)).length;
   const figures = [...numbers(text)].some((n) => !numbers(job.question).has(n));
@@ -499,15 +510,17 @@ function write(job) {
       job.done = true;
       if (text) {
         format(text);
-        const from = sourceOf(text, used).map((r) => r.line);
+        let from = sourceOf(text, used).map((r) => r.line);
+        if (!from.length) from = job.ranked.slice(0, 2).map((r) => r.line);
         show((used.kind === "explain" ? from : from.slice(0, 3)), true);
         const other = unsaidOf(job);
         note(`${other ? `The document doesn't use the word ${other}. ` : ""}Written by a small AI on this computer. It can be wrong, so check the marked lines.`);
       } else {
-        format(doc.none);
-        const near = unsaidOf(job) ? [] : job.ranked.slice(0, 2).map((r) => r.line);
+        const near = job.ranked.slice(0, 2).filter((r) => r.score >= 0.45).map((r) => r.line);
+        format(near.length ? "The AI found no clear answer." : doc.none);
         show(near, false);
-        note(near.length ? "These lines come closest:" : `The document doesn't use the word ${unsaidOf(job)}.`);
+        const other = unsaidOf(job);
+        note(`${other ? `The document doesn't use the word ${other}. ` : ""}${near.length ? "These lines come closest:" : "Try asking with other words."}`);
       }
     } catch (error) {
       if (job !== current) return;
@@ -527,7 +540,7 @@ function draw() {
     checking: "Checking this browser …",
     absent: "Search works now. For written answers, download an AI once. It runs on this computer, so your questions stay here.",
     stored: "The AI is on this computer.",
-    loading: `${ai.first ? "Downloading" : "Starting"} the AI … ${Math.round(ai.progress * 100)}%${ai.first ? ". Keep this page open." : ""}`,
+    loading: `${ai.first ? "Downloading" : "Starting"} the AI … ${Math.round(ai.progress * 100)}%${ai.first ? `. ${ai.progress < 0.05 ? "The first part takes longest. " : ""}Keep this page open.` : ""}`,
     ready: "The AI runs on this computer. Your questions stay here.",
   }[phase];
   $("bar").hidden = !busy && phase !== "loading";
@@ -539,7 +552,7 @@ function draw() {
   $("model").value = model.key;
 }
 
-for (const model of doc.models) make("option", $("model"), `${model.name}, ${model.gb}`).value = model.key;
+for (const model of doc.models) make("option", $("model"), `${model.name}, ${model.gb}${model.key === "light" ? ", more mistakes" : ""}`).value = model.key;
 $("model").onchange = () => { ai.model = doc.models.find((m) => m.key === $("model").value); draw(); };
 $("form").onsubmit = (event) => { event.preventDefault(); ask($("question").value); };
 $("get").onclick = () => load();
