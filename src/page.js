@@ -8,7 +8,7 @@ const bytesOf = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const table = new Int8Array(bytesOf($("vectors").textContent).buffer);
 const minds = Int8Array.from(bytesOf($("minds").textContent)); // what each line means
 let mind = null; // the small search AI: a moment after the page opens
-const { rank, words, spelled, meaning, dot, like, rare, having, lines, titles, everyWord, ASKING } = makeSearch(doc, table, minds, (question) => mind?.(question));
+const { rank, lacks, words, spelled, meaning, dot, like, rare, having, lines, titles, everyWord, ASKING } = makeSearch(doc, table, minds, (question) => mind?.(question));
 const LOOK = { floor: 0.85, least: 120, most: 900 }; // the lines that the AI gets first
 const FITS = 2.6; // from this score on, a line answers even when it uses other words
 const SURE = 2.2; // below this score, the document may not answer the question
@@ -66,9 +66,11 @@ function kindOf(question) {
 // letter, or in two that changed places.
 function repair(question) {
   return question.replace(/\p{L}{4,}/gu, (typed) => {
-    const w = typed.toLowerCase();
+    const w = typed.toLowerCase().replace(/(.)\1\1+/gu, "$1$1"); // no word has three equal letters
+    if (w.length < typed.length) return repair(w);
     if (having.has(words(w)[0]) || WHOLE.has(words(w)[0]) || isWord(w) || !words(w).length) return typed;
-    return [...everyWord, ...titleWords].find((x) => x.length > 3 && near(w, x)) || typed;
+    return [...everyWord, ...titleWords].find((x) => x.length > 3 && near(w, x))
+      || (typed === w && w.length > 4 && doc.words.find((x) => x.length > 3 && slip(w, x))) || typed;
   });
 }
 const knownWords = new Set(doc.words);
@@ -76,6 +78,9 @@ const knownWords = new Set(doc.words);
 const isWord = (w) => [w, w.replace(/(e?s|e?d|ing|ly|er|or|ion)$/, ""), w.replace(/(s|d|ing|ion)$/, "e"), w.replace(/s$/, "")]
   .some((x) => x.length > 3 && knownWords.has(x));
 const titleWords = spelled(`${doc.title} ${doc.sections.join(" ")}`);
+// Only "adress" and "addresss" for "address": other words that nobody knows may be names.
+const single = (x) => x.replace(/(.)\1+/gu, "$1");
+const slip = (a, b) => a[0] === b[0] && Math.abs(a.length - b.length) < 2 && single(a) === single(b);
 function near(a, b) {
   if (Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false;
   let i = 0;
@@ -91,7 +96,8 @@ function follows(question) {
   if (/^(and|or|but|also|then|so)\b|^(what|how) about\b/.test(q)) return true;
   const about = words(q).filter((w) => !ASKING.has(w) && !/^(it|that|this|they|them|those|these)$/.test(w));
   return !about.length || (about.length < 4
-    && /\b(it|its|they|them|their|those|these|that|this)\b(?! (document|agreement|page|text|contract|file))/.test(q));
+    // "this rental" names what it means, "is this allowed?" doesn't.
+    && (/\b(it|its|they|them|their)\b/.test(q) || /\b(that|this|those|these)\b(?=\W*$| (is|are|was|too|mean|cost|happen|work|include|allowed|possible|also)\b)/.test(q)));
 }
 
 // Both questions count, the new one more. What comes next is often close to the last answer,
@@ -575,6 +581,8 @@ const unsaidOf = (job) => unsaid(job.question).slice(0, 3).map((word) => `"${wor
 
 function hint({ kind, ranked, question }, count, looked = false) { // how sure the search is
   if (kind === "summary") return subjects().length ? "" : "Ask about one thing in the document.";
+  const gone = lacks(question);
+  if (gone) return `I see no ${gone} in this document.${count ? " This comes closest." : ""}`;
   const other = unsaidOf({ question });
   // When the AI found nothing either and a word is missing, a good score can be wrong.
   if (kind === "explain" || (ranked[0].score >= SURE && !(looked && other))) return "";

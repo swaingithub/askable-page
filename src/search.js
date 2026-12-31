@@ -1,7 +1,7 @@
 // The search: which lines of a document answer a question? No page and no AI is needed here.
 // makeSearch(doc, table, minds, think) takes the document, the meaning of its words, what each
 // line means as a whole, and the small AI that says the same about a question (see mind.js).
-const WEIGHTS = { word: 1, title: 0.7, near: 0.33, mean: 0.5, kind: 0.25, from: 0.2, other: 0.65, heading: 0.1, asking: 0.15, mind: 4 };
+const WEIGHTS = { word: 1, title: 0.7, near: 0.33, mean: 0.5, kind: 0.25, from: 0.2, other: 0.65, heading: 0.1, asking: 0.15, mind: 4, thing: 1.2 };
 
 function makeSearch(doc, table, minds, think, W = WEIGHTS) {
   const STOP = new Set(doc.stop), ASKING = new Set(doc.asking), size = doc.size;
@@ -41,6 +41,23 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
   const MONEY = /[$€£₹%]|\b(rupees?|euros?|dollars?|pounds?|usd|eur|inr|percent|free|nothing|costs?|fee|price|paid)\b/i;
   const RULE = /\b(may|can|cannot|must|not|no|only|never|allowed|forbidden|permitted|required|needs?|unless|except|excluded|included|nobody|void)\b/i;
   const PLACE = /\b(in|at|on|behind|under|next|near|into|to|floor|room|desk|office|building|hall)\b/i;
+  // A document has an address without calling it one: "flat 4B, Rose Garden Road 12".
+  const THINGS = [
+    { name: "phone number", asked: /\b(phone|telephone|mobile|cell) ?(number|no\.?)?\b|\bcall (you|them|him|her)\b/i,
+      is: (t) => /(?:\+|\b0|\()\d[\d ()/-]{6,}\d\b|\b\d{3,5}[ -]\d{3,5}[ -]?\d{2,5}\b|\b\d{10}\b/.test(t) },
+    { name: "e-mail address", asked: /\be-?mails?\b/i, is: (t) => /[\w.+-]+@[\w-]+\.\w/.test(t) },
+    { name: "address", asked: /\baddress(es)?\b|\blocat(ed|ion)\b|\b(where is|which) (the |my |your |this )?(flat|house|home|office|building|property|company|shop|hotel|school|apartment|room)\b/i,
+      is: (t) => /\d/.test(t) && /\b\p{Lu}[\p{L}.]+ (Road|Rd|Street|St|Avenue|Ave|Lane|Square|Boulevard|Drive|Highway|Nagar|Marg|Colony|Sector|Block|Plaza|Park|Gate|Way)\b|\b(Sector|Block|Plot|Flat|P\.? ?O\.? Box) \d|\p{L}(straße|strasse|platz|weg) \d/u.test(t) },
+    { name: "name", asked: /\bwho (is|are|was|owns|wrote|made|will be)\b|\bnames?\b/i, quiet: true,
+      is: (t) => /[\p{Ll},(:] \p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+/u.test(t) },
+  ];
+  const thingOf = (question) => THINGS.find((thing) => thing.asked.test(question));
+  // What a question asks for that is nowhere in the document, like "phone number".
+  const lacks = (question) => {
+    const thing = thingOf(question);
+    return thing && !thing.quiet && !doc.lines.some((line) => thing.is(line.t)) ? thing.name : "";
+  };
+
   function kindsOf(question) {
     const q = question.toLowerCase(), kinds = [];
     if (/\b(how much (is|does|do i|will|are|money)|cost|price|fee|fine|charge)\b/.test(q)) kinds.push((t) => (MONEY.test(t) && NUMBER.test(t) ? 1 : NUMBER.test(t) ? 0.6 : 0));
@@ -72,7 +89,7 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
     const close = lines.map((line) => dot(line.meaning, wanted));
     const mean = close.reduce((a, b) => a + b, 0) / close.length;
     const spread = Math.sqrt(close.reduce((sum, c) => sum + (c - mean) ** 2, 0) / close.length) || 1;
-    const kinds = kindsOf(question), mind = think?.(question);
+    const kinds = kindsOf(question), thing = thingOf(question), mind = think?.(question);
     return lines.map((line, i) => {
       let fit = 0;
       asked.forEach((a, k) => {
@@ -87,9 +104,10 @@ function makeSearch(doc, table, minds, think, W = WEIGHTS) {
         score += W.mind * sum / 400;
       }
       if (kinds.length) score += W.kind * Math.max(...kinds.map((kind) => kind(line.t)));
+      if (thing?.is(line.t)) score += W.thing;
       if (line.words.length < 3) score -= W.heading; // a heading or a crumb
       return { line, score };
     }).sort((a, b) => b.score - a.score);
   }
-  return { rank, words, spelled, meaning, dot, like, unit, rare, having, lines, titles, everyWord, stem, ASKING };
+  return { rank, lacks, words, spelled, meaning, dot, like, unit, rare, having, lines, titles, everyWord, stem, ASKING };
 }
