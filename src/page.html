@@ -16,117 +16,104 @@ word meanings from potion-multilingual-128M by Minish (MIT licence).
 <style>
 :root{
   color-scheme:light dark;
-  --desk:light-dark(#ecece7,#0c0e10); --paper:light-dark(#fff,#1b1e23); --panel:light-dark(#fbfbf9,#121417);
-  --ink:light-dark(#141619,#f0f1f3); --dim:light-dark(#565c66,#a4abb6); --line:light-dark(#dcdcd6,#2d3239);
-  --edge:light-dark(#8b8f97,#5c646f); --hover:light-dark(#f0f0eb,#1f2328);
-  --mark:#ffe45c; --onmark:#141619; --faint:light-dark(#fff6c4,#3a3417); --wrong:light-dark(#a3260f,#ff9d87);
+  --desk:light-dark(#fff,#121417); --ink:light-dark(#141619,#f0f1f3); --dim:light-dark(#565c66,#a4abb6); --line:light-dark(#dcdcd6,#2d3239);
+  --edge:light-dark(#8b8f97,#5c646f); --hover:light-dark(#f3f3ee,#1f2328); --faint:light-dark(#fff3ae,#46400f);
+  --mark:#ffe45c; --black:#141619; --soft:#5d5716; --wrong:#a3260f;
   --read:Charter,"Iowan Old Style","Source Serif 4",Georgia,serif; --ui:system-ui,-apple-system,"Segoe UI",sans-serif;
-  --top:64px;
 }
 *{box-sizing:border-box}
-html{scroll-padding-top:22vh}
+html{scroll-padding-top:16vh}
 body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 var(--ui)}
 [hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
 button,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid light-dark(#2459c9,#8db2ff);outline-offset:2px}
+.all{display:grid;grid-template-columns:minmax(440px,43fr) 57fr}
 
-/* The bar at the top: which document this is. */
-header{position:sticky;top:0;z-index:3;height:var(--top);display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--panel);border-bottom:1px solid var(--line)}
-header svg{flex:none;width:24px;height:24px}
-header strong{font:700 19px/1.2 var(--read);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header span{color:var(--dim);font-size:14px;white-space:nowrap}
-header .plain{margin-left:auto}header .plain[hidden]+.theme{margin-left:auto}
-.theme{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:1px solid var(--edge);border-radius:50%;background:none}.theme:hover{background:var(--hover)}
-.theme svg{width:19px;height:19px}.moon{display:none}[data-theme=dark] .sun{display:none}[data-theme=dark] .moon{display:block}
+/* The stage: question and answer. */
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--mark);color:var(--black)}
+aside :focus-visible{outline-color:var(--black)}
+.top{display:flex;align-items:center;gap:10px;padding:22px 36px 0;font:600 16px/1 var(--read)}
+.top svg{width:24px;height:24px;flex:none}
+.theme{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;margin-left:auto;border:1.5px solid currentColor;border-radius:50%;background:none}
+.theme:hover{background:var(--black);color:var(--mark)}
+.top .theme svg{width:20px;height:20px}.moon{display:none}[data-theme=dark] .sun{display:none}[data-theme=dark] .moon{display:block}
+.scroll{flex:1;overflow:auto;padding:0 36px 32px;display:flex;flex-direction:column}
+h1{font:700 clamp(40px,4.7vw,76px)/1 var(--read);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere;margin:auto 0 28px;padding-top:28px;transition:font-size .25s}
+.answered h1{font-size:30px;letter-spacing:-.015em;margin-top:0}
+form{background:var(--black);color:#fff;border-radius:22px;padding:22px}
+form label{display:block;color:#b6bcc6;font-size:15px;margin:0 0 10px 4px}
+form>div:first-of-type{display:flex;background:#fff;color:var(--black);border-radius:999px;padding:5px}
+form>div:first-of-type:focus-within{outline:3px solid #8db2ff;outline-offset:2px}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:17px;color:inherit;background:none;border:0;padding:10px 6px 10px 18px;outline:0}
+input::placeholder{color:#5c626c;opacity:1}input::selection{background:var(--mark)}
+.main{font-weight:600;border:0;border-radius:999px;padding:10px 24px;background:var(--black);color:#fff}
+#go{background:var(--mark);color:var(--black)}#go:hover{background:#ffd91f}.main:disabled{opacity:.5;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{background:none;border:1px solid #555b65;border-radius:999px;color:#fff;padding:7px 14px;font-size:15px;text-align:left}
+.chips button:hover{border-color:#fff}form :focus-visible{outline-color:#8db2ff}
 
-.all{display:grid;grid-template-columns:232px minmax(0,1fr) minmax(380px,440px)}
-.all:has(#contents[hidden]){grid-template-columns:minmax(0,1fr) minmax(380px,440px)}
-
-/* The sections of the document. */
-#contents{position:sticky;top:var(--top);height:calc(100vh - var(--top));overflow:auto;padding:28px 12px 28px 16px;font-size:14px;line-height:1.4}
-#contents h2{font-size:14px;font-weight:600;margin:0 0 8px 10px}
-#contents button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;color:var(--dim)}
-#contents button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-#contents button[aria-current]{color:var(--ink);font-weight:600;background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 50%/4px 62%}
-
-/* The document. */
-main{min-width:0;padding:0 28px}
-article{width:100%;max-width:800px;margin:28px auto 48px;padding:56px clamp(24px,5vw,72px) 72px;background:var(--paper);box-shadow:0 24px 60px -36px rgb(0 0 0/.45);font:18px/1.68 var(--read)}
-article h1{font-size:44px;line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-article h2{font-size:21px;line-height:1.3;margin:38px 0 8px;scroll-margin-top:calc(var(--top) + 24px)}
-article p{margin:0 0 12px;max-width:66ch}
-.about{font:14px/1.5 var(--ui);color:var(--dim);margin:0 0 32px}
-.page{display:flex;align-items:center;gap:12px;font:13px/1 var(--ui);color:var(--dim);margin:40px 0 0;max-width:none}
-.page::after{content:"";flex:1;border-top:1px solid var(--line)}
-.at{background:var(--faint)}
-.best{color:var(--onmark);background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 0/100% 100%;animation:draw .7s cubic-bezier(.3,.7,.3,1)}
-@keyframes draw{from{background-size:0 100%;color:inherit}}
-.at,.best{border-radius:2px;padding:2px 1px}.at{box-decoration-break:clone;-webkit-box-decoration-break:clone}
-
-/* Questions and answers. */
-aside{position:sticky;top:var(--top);height:calc(100vh - var(--top));display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line)}
-form{padding:26px 24px 24px;background:light-dark(#141619,#000);color:#fff}
-form :focus-visible{outline-color:#8db2ff}
-label{display:block;font:700 25px/1.2 var(--read);letter-spacing:-.01em;margin-bottom:14px}
-form div{display:flex;background:#fff;color:#141619;border-radius:999px;padding:5px}
-form div:focus-within{outline:3px solid #8db2ff;outline-offset:2px}
-form .main{background:var(--mark);color:#141619;border-color:var(--mark)}form .main:hover{background:#ffd91f;border-color:#ffd91f}
-form input::placeholder{color:#5c626c}form input::selection{background:#ffe45c;color:#141619}
-input[type=text]{flex:1;min-width:0;font:inherit;color:inherit;background:none;border:0;padding:9px 6px 9px 16px;outline:0}
-input::placeholder{color:var(--dim);opacity:1}
-.main{background:var(--ink);color:var(--panel);border:1px solid var(--ink);border-radius:999px;padding:8px 20px;font-weight:600}
-.main:disabled{opacity:.45;cursor:default}
-.plain{background:none;border:1px solid var(--edge);border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap}
-.plain:hover{background:var(--hover)}
-.link{background:none;border:0;padding:0;color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;text-align:left}
-.link:hover{color:var(--ink)}
-.scroll{flex:1;overflow:auto;padding:24px}
-h3{font-size:14px;font-weight:600;color:var(--dim);margin:0 0 8px}
+/* The answer: a sheet of the document, with the marker on it. */
+#result{margin-top:18px}
+.sheet{background:#fff;color:var(--black);padding:28px 30px;box-shadow:0 26px 50px -30px rgb(0 0 0/.5)}
+.sheet h3{font:600 14px/1.3 var(--ui);color:#565c66;margin-bottom:10px}
 .found{list-style:none;margin:0;padding:0}
-.found button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;font:16px/1.5 var(--read)}
-.found li:first-child button{border-top:0}
-.found q{quotes:none}.found button:hover q{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.found small{display:block;font:13px/1.4 var(--ui);color:var(--dim);margin-top:4px}
-#found button{padding:20px 22px 16px;background:var(--mark);color:var(--onmark);font-size:22px;line-height:1.42}
-#found small{margin-top:12px;color:#4a4518;font-size:14px}#found small::after{content:" →"}
-.found .rest{border-top:1px solid var(--line);padding-top:10px;color:var(--dim);font-size:14px}
-.answer{font-size:17px;line-height:1.55}
-.answer p{margin:0 0 10px}.answer ul{margin:0 0 10px;padding-left:20px}.answer li{margin-bottom:6px}
-.note{color:var(--dim);font-size:14px;margin:0}.note.wrong{color:var(--wrong)}
-#hint:not(:empty){margin-top:14px}
-#said,#topics:not([hidden])~#from{margin-top:28px}
-.topics{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;border-top:1px solid var(--line)}
-.topics button{text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;font-size:15px}
-.topics button:hover{background:var(--hover)}
-#also{margin-top:24px;font-size:15px}
-summary{cursor:pointer;color:var(--dim);width:fit-content}summary:hover{color:var(--ink)}
-#others{margin-top:6px}
-#link{display:block;margin-top:20px}
-#result+#more:not(.first){margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
-.rows{border-top:1px solid var(--line)}
-.rows button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 4px;font-size:15px}
-.rows button::after{content:"→";color:var(--dim)}
-.rows button:hover{background:var(--hover)}
-.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.found button{display:block;width:100%;text-align:left;background:none;border:0;padding:0}
+.found li+li{margin-top:18px}
+.found q{quotes:none;font:23px/1.5 var(--read);background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 50%/100% 90%;animation:draw .7s cubic-bezier(.3,.7,.3,1)}
+.many .found q{font-size:19px}
+.found button:hover q{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.found small{display:block;font-size:14px;color:#565c66;margin-top:7px}.found small::after{content:" →"}
+@keyframes draw{from{background-size:0 90%}}
+#said,#topics:not([hidden])~#said{margin-top:26px;padding-top:22px;border-top:1px solid #dcdcd6}
+#from[hidden]~#said{margin-top:0}
+.answer{font-size:17px;line-height:1.55}.answer p+p,.answer ul{margin-top:10px}.answer ul{margin-bottom:0;padding-left:20px}.answer li+li{margin-top:7px}
+.note{font-size:14px;color:#565c66}#note{margin-top:10px}#hint:not(:empty){margin-top:16px}.note.wrong{color:var(--wrong)}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.topics button{text-align:left;background:none;border:0;border-bottom:1px solid #dcdcd6;padding:9px 0;font:600 17px/1.3 var(--read)}
+.topics button:hover{background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 50%/100% 70%}
+details{margin-top:20px;font-size:15px}summary{cursor:pointer;width:fit-content;color:#565c66}summary:hover{color:var(--black)}
+#others{margin-top:12px}#others q{font-size:17px;background:none;animation:none}
+.link{background:none;border:0;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px;text-align:left}
+#link{margin-top:14px}
 
 /* The AI on this computer. */
-.ai{border-top:1px solid var(--line);padding:16px 24px;font-size:14px;color:var(--dim)}
-.ai p{margin:0}.ai .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.ai{margin-top:auto;padding-top:26px;font-size:14px;color:var(--soft)}
+.ai .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;color:var(--black)}
 .ai .row:not(:has(>:not([hidden]):not(input))){display:none}
-.ai.ready{display:flex;justify-content:space-between;align-items:center;gap:16px}.ai.ready .row{margin:0}
-.ai .main{padding:7px 14px}.ai select{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px;max-width:100%}
-progress{width:100%;height:6px;accent-color:var(--ink);margin-bottom:10px}
+.ai.ready{display:flex;justify-content:space-between;gap:16px}.ai.ready .row{margin:0}
+.ai .main{padding:8px 18px}.ai select{background:none;border:1px solid var(--black);border-radius:999px;padding:7px 10px;max-width:100%}
+progress{width:100%;height:6px;accent-color:var(--black);margin-bottom:8px}
 
-@media(max-width:1240px){#contents{display:none}.all,.all:has(#contents[hidden]){grid-template-columns:minmax(0,1fr) minmax(360px,420px)}main{padding:0 24px}}
+/* The document, set like a magazine. */
+main{min-width:0;padding:22px clamp(28px,5vw,88px) 120px}
+.file{display:flex;align-items:center;gap:18px;min-height:42px;font-size:14px;color:var(--dim)}
+.plain{margin-left:auto;flex:none;background:none;border:1px solid var(--edge);border-radius:999px;padding:9px 18px;color:var(--ink)}.plain:hover{background:var(--hover)}
+#contents{margin:44px 0 60px;columns:2;column-gap:40px}
+#contents button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 0;font-size:15px;color:var(--dim);break-inside:avoid}
+#contents button:hover{color:var(--ink);border-color:var(--ink)}
+article{font:19px/1.62 var(--read)}
+.entry{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,62ch);gap:12px 36px;padding:30px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:2px solid var(--ink)}
+.entry h2{font:700 27px/1.15 var(--read);letter-spacing:-.01em;margin-bottom:12px}
+.entry .no{font:700 58px/.85 var(--read);letter-spacing:-.04em}
+.entry p+p{margin-top:12px}
+.rule{padding:17px 0}.rule h2{font-size:19px;line-height:1.35;margin:2px 0 0;letter-spacing:0}
+.page{grid-column:1/-1;font:13px/1 var(--ui);color:var(--dim);padding:0 0 26px}
+.at{background:var(--faint)}
+.best{color:var(--black);background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 0/100% 100%;animation:run .8s cubic-bezier(.3,.7,.3,1)}
+.at,.best{border-radius:2px;padding:2px 1px}
+@keyframes run{from{background-size:0 100%;color:inherit}}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+
+@media(max-width:1100px){.entry{grid-template-columns:1fr;gap:6px}.entry .no{font-size:34px}.rule h2:empty{display:none}}
 @media(max-width:900px){
-  header{padding:0 16px}header span{display:none}header .plain{padding:7px 12px}article h1{font-size:34px}
-  .all,.all:has(#contents[hidden]){display:flex;flex-direction:column}
-  aside{order:-1;position:static;height:auto;border-left:0;border-bottom:1px solid var(--line)}
-  form{padding:20px 16px 16px}.scroll{padding:20px 16px;overflow:visible}.ai{padding:14px 16px}
-  main{padding:0}article{margin:16px 0 0;padding:32px 16px 48px;border-width:1px 0}
+  .all{display:block}aside{position:static;height:auto}.top{padding:16px 18px 0}.scroll{overflow:visible;padding:0 18px 22px}
+  h1{font-size:44px;margin-top:0;padding-top:24px}.answered h1{font-size:26px}form{padding:18px}.sheet{padding:22px 20px}.found q{font-size:21px}.ai{margin-top:0}
+  main{padding:18px 18px 72px}#contents{margin:28px 0 36px;column-gap:20px}article{font-size:18px}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-@media(prefers-reduced-motion:reduce){.best{animation:none}}
+@media(prefers-reduced-motion:reduce){.best,.found q{animation:none}h1{transition:none}}
 </style>
 <script>
 // Before anything is drawn, so that the page doesn't flash in the other colours.
@@ -139,55 +126,47 @@ progress{width:100%;height:6px;accent-color:var(--ink);margin-bottom:10px}
 </script>
 </head>
 <body>
-<header>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="1" width="18" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 6h10M7 18h6" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 12h13" stroke="var(--mark)" stroke-width="5"/></svg>
-  <strong id="name"></strong><span id="pages"></span>
-  <button class="plain" id="open" type="button" hidden>Open the original</button>
-  <button class="theme" id="theme" type="button"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
-</header>
-<div class="all">
-  <nav id="contents" aria-label="Contents" hidden><h2>Contents</h2></nav>
-  <main><article id="document"><p class="about" id="opening">Opening the document …</p></article></main>
+<div class="all" id="all">
   <aside aria-label="Questions and answers">
-    <form id="form">
-      <label for="question">Ask this document</label>
-      <div><input type="text" id="question" autocomplete="off" maxlength="400" placeholder="Type a question"><button class="main" id="go" disabled>Ask</button></div>
-    </form>
-    <div class="scroll">
+    <div class="top"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="1" width="18" height="22" rx="2" fill="#fff" stroke="currentColor" stroke-width="1.8"/><path d="M7 6h10M7 18h6" stroke="currentColor" stroke-width="1.8"/><path d="M4 12h16" stroke="currentColor" stroke-width="5"/></svg>Askable Page
+      <button class="theme" id="theme" type="button"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div>
+    <div class="scroll" id="stage">
+      <h1 id="name"></h1>
+      <form id="form">
+        <label for="question">Ask this document</label>
+        <div><input type="text" id="question" autocomplete="off" maxlength="400" placeholder="Type a question"><button class="main" id="go" disabled>Ask</button></div>
+        <div class="chips" id="tries"></div>
+      </form>
       <section id="result" hidden aria-live="polite">
-        <h2 class="unseen" id="asked"></h2>
-        <div id="topics" hidden>
-          <h3>What this document covers</h3>
-          <div class="topics" id="covers"></div>
+        <div class="sheet" id="sheet">
+          <h2 class="unseen" id="asked"></h2>
+          <div id="topics" hidden><h3>What this document covers</h3><div class="topics" id="covers"></div></div>
+          <h3 id="from">From the document</h3>
+          <ul class="found" id="found"></ul>
+          <p class="note" id="hint"></p>
+          <div id="said" hidden><h3>In simple words</h3><div class="answer" id="answer"></div><p class="note" id="note"></p></div>
+          <details id="also" hidden><summary id="count"></summary><ul class="found" id="others"></ul></details>
         </div>
-        <h3 id="from">From the document</h3>
-        <ul class="found" id="found"></ul>
-        <p class="note" id="hint"></p>
-        <div id="said" hidden>
-          <h3>In simple words</h3>
-          <div class="answer" id="answer"></div>
-          <p class="note" id="note"></p>
-        </div>
-        <details id="also" hidden>
-          <summary id="count"></summary>
-          <ul class="found" id="others"></ul>
-        </details>
         <button class="link" id="link" type="button" hidden>Copy a link to this question</button>
       </section>
-      <nav id="more" class="first" aria-label="Questions"><h3 id="moretitle">Try one of these</h3><div class="rows" id="tries"></div></nav>
-    </div>
-    <div class="ai" id="ai">
-      <progress id="bar" max="1" hidden aria-label="Getting the AI ready"></progress>
-      <p id="state" role="status"></p>
-      <div class="row">
-        <select id="model" aria-label="AI model"></select>
-        <button class="main" id="get" type="button"></button>
-        <button class="link" id="have" type="button">I already have the file</button>
-        <button class="link" id="remove" type="button">Remove</button>
-        <input type="file" id="file" hidden aria-label="File with the AI">
+      <div class="ai" id="ai">
+        <progress id="bar" max="1" hidden aria-label="Getting the AI ready"></progress>
+        <p id="state" role="status"></p>
+        <div class="row">
+          <select id="model" aria-label="AI model"></select>
+          <button class="main" id="get" type="button"></button>
+          <button class="link" id="have" type="button">I already have the file</button>
+          <button class="link" id="remove" type="button">Remove</button>
+          <input type="file" id="file" hidden aria-label="File with the AI">
+        </div>
       </div>
     </div>
   </aside>
+  <main>
+    <div class="file"><span id="pages">Opening the document …</span><button class="plain" id="open" type="button" hidden>Open the original</button></div>
+    <nav id="contents" aria-label="Contents" hidden></nav>
+    <article id="document"></article>
+  </main>
 </div>
 <script type="application/json" id="data">{{DATA}}</script>
 <script type="text/plain" id="vectors">{{VECTORS}}</script>

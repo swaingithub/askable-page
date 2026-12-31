@@ -52,11 +52,14 @@ function missing(question, chosen) {
 const WHOLE = new Set(words(`${doc.title} ${doc.file.replace(/\.\w+$/, "")} ${doc.sections.length < 4 ? doc.sections.join(" ") : ""}
   document agreement contract policy policies rule text page file report guide manual book handbook content contents topic section chapter`));
 
+// "Company policy", alone at the top: that is a name and no answer.
+const isTitle = (line) => line.words.length < 6 && !/[.!?:;]$/.test(line.t);
+
 function kindOf(question) {
   const about = words(question).filter((w) => !ASKING.has(w));
   if ((about.length || /\b(rules|policies|topics|contents)\b/i.test(question)) && about.every((w) => WHOLE.has(w)) && !/\b(when|where|who|how (much|many|long|often)|can|may|must)\b/i.test(question)) return "summary";
   if (/\b(summar\w+|overview)\b|what('s| is) (this|the) (document|agreement|text|page|file)( about)?\W*$/i.test(question)) return "summary";
-  return /\b(explain|describe|tell me (more )?about|in detail|rules)\b/i.test(question) ? "explain" : "short";
+  return /\b(explain|describe|tell me (more )?about|in detail|rules|policies|types|kinds|all the)\b/i.test(question) ? "explain" : "short";
 }
 
 // "comapny" is "company": a word nobody knows becomes one of the document that differs in one
@@ -91,6 +94,11 @@ function jobFor(question, again = false) {
     for (const { line, score } of ranked.slice(0, 6)) total.set(line.s, (total.get(line.s) || 0) + score);
     const [best] = [...total].sort((a, b) => b[1] - a[1])[0];
     chosen = lines.filter((line) => line.s === best);
+    // In a list of rules a section says little: take the rules that fit.
+    if (doc.sections.length < 4 || chosen.length > 14) {
+      const some = ranked.filter((r) => r.score >= 0.55 * ranked[0].score && !isTitle(r.line)).slice(0, 6).map((r) => r.line);
+      chosen = some.sort((x, y) => x.n - y.n);
+    }
     if (chosen.reduce((sum, line) => sum + line.t.length, 0) > 3_600) chosen = choose(ranked.filter((r) => r.line.s === best), { floor: 0, least: 0, most: 3_600 });
   } else if (again === "best") chosen = choose(ranked.slice(0, 2), { floor: 0.5, least: 0, most: 1_000 });
   else chosen = choose(ranked, again ? { floor: 0, least: 0, most: 4_000 } : LOOK);
@@ -371,56 +379,66 @@ const make = (tag, parent, text = "", name = "") => {
   return made;
 };
 
-function paper() {
-  const box = $("document"), pages = lines.at(-1).p;
+const LABEL = /^(\p{Lu}[^:.]{2,32}):\s+(?=\S)/u; // "Laptops: the company ..."
+
+function paper() { // the document, set so that people can find their way in it
+  const box = $("document"), pages = lines.at(-1).p, heads = [];
   $("name").textContent = doc.title;
-  $("pages").textContent = `${pages} ${pages === 1 ? "page" : "pages"}`;
-  make("h1", box, doc.title);
-  make("p", box, `Made from ${doc.file} on ${doc.made}.`, "about");
+  $("pages").textContent = `${doc.file}, ${pages} ${pages === 1 ? "page" : "pages"}, read on ${doc.made}`;
   $("open").hidden = !$("original").textContent.trim();
   $("open").onclick = () => {
     const [kind, body] = $("original").textContent.split("|");
     window.open(URL.createObjectURL(new Blob([bytesOf(body)], { type: kind })), "_blank");
   };
-  let section = 0, block = null, page = 1, row;
-  const heads = [];
+  // A list of rules gets a row for each rule, other documents one for each section.
+  const rules = lines.filter((line) => LABEL.test(line.t)).length >= Math.max(5, lines.length / 4);
+  let section = -1, block = null, page = 1, side, row;
+  const entry = (name) => {
+    side = make("div", box, "", name);
+    const left = make("div", side);
+    row = null;
+    block = null;
+    return [left, make("div", side)];
+  };
+  let left, right;
   for (const line of lines) {
-    if (line.p !== page) { make("p", box, `Page ${line.p}`, "page"); page = line.p; block = null; }
-    if (line.s !== section) { heads.push([line.title, make("h2", box, line.title)]); section = line.s; block = null; }
-    if (line.b !== block) { row = make("p", box); block = line.b; }
-    make("span", row, line.t).id = `line-${line.n}`;
+    if (line.p !== page) { make("p", box, `Page ${line.p}`, "page"); page = line.p; }
+    if (line.s !== section) {
+      section = line.s;
+      if (line.title) {
+        const [, number = "", name = line.title] = line.title.match(/^(\d+(?:\.\d+)*)[.)]?\s+(.+)/) || [];
+        [left, right] = entry("entry");
+        if (number) make("div", left, number, "no");
+        const head = make("h2", right, name);
+        if (!rules) heads.push([line.title, head]);
+      } else if (!rules) [left, right] = entry("entry");
+    }
+    let text = line.t;
+    if (rules) {
+      const label = text.match(LABEL);
+      if (label) text = text.slice(label[0].length).replace(/^./u, (c) => c.toUpperCase());
+      [left, right] = entry("entry rule");
+      const head = make("h2", left, label?.[1] || "");
+      if (label) heads.push([label[1], head]);
+    }
+    if (!row || line.b !== block) { row = make("p", right); block = line.b; }
+    make("span", row, text).id = `line-${line.n}`;
     row.append(" ");
   }
-  if (heads.length < 3) heads.splice(0, 9, ...subjects().map(([name, line]) => [name, $(`line-${line.n}`)]));
-  if (heads.length > 2) contents(heads);
-}
-
-function contents(heads) { // the sections at the side, with the one that is being read
+  box.querySelectorAll(".entry").forEach((one) => { if (!one.innerText.trim()) one.remove(); });
+  if (heads.length < 3) return;
   $("contents").hidden = false;
-  const entry = heads.map(([name, head]) => {
-    const button = make("button", $("contents"), name);
-    button.onclick = () => head.scrollIntoView({ block: head.localName === "h2" ? "start" : "center" });
-    return [head, button];
-  });
-  const mark = () => {
-    const [now] = entry.findLast(([head]) => head.getBoundingClientRect().top < innerHeight * 0.35) || [];
-    for (const [head, button] of entry) button.toggleAttribute("aria-current", head === now);
-  };
-  let waiting = false;
-  addEventListener("scroll", () => {
-    if (waiting) return;
-    waiting = true;
-    requestAnimationFrame(() => { waiting = false; mark(); });
-  }, { passive: true });
-  mark();
+  for (const [name, head] of heads.filter(([, head]) => head.isConnected)) {
+    make("button", $("contents"), name).onclick = () => head.scrollIntoView({ block: "start" });
+  }
 }
 
 // What a document is about, for a question about all of it: its sections, or in a list of
 // rules the words before each colon ("Laptops: the company ...").
 function subjects() {
   const heads = doc.sections.map((name, s) => [name, lines.find((line) => line.s === s)]).filter(([name, line]) => name && line);
-  if (heads.length > 3) return heads.slice(0, 14);
-  return lines.map((line) => [line.t.match(/^(\p{Lu}[^:.]{2,32}):\s/u)?.[1], line]).filter(([name]) => name).slice(0, 14);
+  if (heads.length > 3) return heads.slice(0, 30);
+  return lines.map((line) => [line.t.match(/^(\p{Lu}[^:.]{2,32}):\s/u)?.[1], line]).filter(([name]) => name).slice(0, 30);
 }
 
 function covers() {
@@ -436,19 +454,20 @@ function covers() {
   $("topics").hidden = !list.length;
 }
 
-function show(list, scroll) { // marks the lines in the document, the best one strongest
+function show(list, scroll, open = 1) { // marks the lines in the document, the best one strongest
   document.querySelectorAll(".at,.best").forEach((old) => { old.className = ""; });
   $("found").replaceChildren();
   $("others").replaceChildren();
   $("from").hidden = !list.length;
-  $("also").hidden = list.length < 2;
+  $("also").hidden = list.length <= open;
+  $("sheet").classList.toggle("many", open > 1 && list.length > 1);
   $("also").open = false;
   $("count").textContent = list.length === 2 ? "1 more line about this" : `${Math.min(list.length, 3) - 1} more lines about this`;
   list.forEach((line, i) => {
     const there = $(`line-${line.n}`);
-    there.className = i ? "at" : "best";
-    if (i > 2) return;
-    const button = make("button", make("li", $(i ? "others" : "found")));
+    there.className = i < open ? "best" : "at";
+    if (i >= Math.max(3, open)) return;
+    const button = make("button", make("li", $(i < open ? "found" : "others")));
     make("q", button, line.t);
     make("small", button, line.title ? `${line.title} (page ${line.p})` : `Page ${line.p}`);
     button.onclick = () => {
@@ -457,7 +476,7 @@ function show(list, scroll) { // marks the lines in the document, the best one s
       there.scrollIntoView({ block: "center" });
     };
   });
-  if (list.length > 3) make("li", $("others"), `${list.length - 3} more ${list.length === 4 ? "line is" : "lines are"} marked in the document.`, "rest");
+  if (list.length > Math.max(3, open)) make("li", $("others"), `${list.length - 3} more ${list.length === 4 ? "line is" : "lines are"} marked in the document.`, "rest");
   shown = list;
   const wide = matchMedia("(min-width:901px)").matches;
   if (scroll && list.length && wide) $(`line-${list[0].n}`).scrollIntoView({ block: "center" });
@@ -492,12 +511,10 @@ function related(ranked) {
 }
 
 function questions() { // what else could be asked: earlier questions, then the suggested ones
-  const list = [...new Set([...asked, ...doc.ask])].filter((one) => one !== current?.question).slice(0, 5);
+  const list = [...new Set([...asked, ...doc.ask])].filter((one) => one !== asked[0]).slice(0, 4);
   $("tries").replaceChildren();
   for (const one of list) make("button", $("tries"), one).onclick = () => ask(one);
-  $("moretitle").textContent = current ? "Ask something else" : "Try one of these";
-  $("more").className = current ? "" : "first";
-  $("more").hidden = !list.length;
+  $("tries").hidden = !list.length;
 }
 
 function ask(question) {
@@ -511,12 +528,14 @@ function ask(question) {
   asked.unshift(question);
   questions();
   $("result").hidden = false;
+  $("stage").classList.add("answered");
+  $("stage").scrollTop = 0;
   $("said").hidden = true;
   $("asked").textContent = question;
   $("link").textContent = "Copy a link to this question";
   const { kind, ranked, chosen } = current;
   const best = kind === "explain" ? chosen : kind === "summary" ? [] : related(ranked);
-  show(best, true);
+  show(best, true, kind === "explain" ? 6 : 1);
   $("topics").hidden = true;
   if (kind === "summary") covers();
   $("hint").textContent = hint(current, best.length);
@@ -607,7 +626,6 @@ $("theme").onclick = () => {
 };
 themed();
 questions();
-$("opening").remove();
 paper();
 try {
   mind = makeMind(new Uint8Array(await new Response(new Blob([bytesOf($("mind").textContent)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
