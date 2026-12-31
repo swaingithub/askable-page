@@ -51,10 +51,12 @@ button.main:disabled{opacity:.45;cursor:default}
 .note.wrong{color:var(--wrong)}
 h3{font-size:14px;font-weight:600;color:var(--dim);margin:18px 0 8px}
 .found{list-style:none;margin:0 0 10px;padding:0}
-.found li:first-child button{border-top:0;padding-top:2px;font-size:20px;line-height:1.45}
-.found li:first-child q{background:var(--mark);color:var(--onmark);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 3px;border-radius:2px}
+#found button{border-top:0;padding:2px 4px 10px 0;font-size:20px;line-height:1.45}
+#found q{background:var(--mark);color:var(--onmark);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 3px;border-radius:2px}
+.found li:first-child button{border-top:0}
 .found .rest{border-top:1px solid var(--line);padding-top:10px;color:var(--dim);font-size:14px}
-#said{border-top:1px solid var(--line);margin-top:16px}
+#said h3{margin-top:10px}
+#also{border-top:1px solid var(--line);margin-top:18px}
 .small{font-size:14px;color:var(--dim);margin-top:14px}
 .found button{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-top:1px solid var(--line);padding:10px 0;font:16px/1.5 var(--read)}
 .found button:hover q{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
@@ -88,6 +90,10 @@ progress{width:100%;height:6px;accent-color:var(--ink);margin-bottom:10px}
         <h3>In short</h3>
         <div class="answer" id="answer"></div>
         <p class="note" id="note"></p>
+      </div>
+      <div id="also" hidden>
+        <h3>Also related</h3>
+        <ul class="found" id="others"></ul>
       </div>
       <button class="link small" id="link" type="button" hidden>Copy a link to this question</button>
     </section>

@@ -366,11 +366,13 @@ function fillPaper(box) {
 function show(list, scroll) { // marks the lines in the document, the best one strongest
   document.querySelectorAll(".at,.best").forEach((old) => { old.className = ""; });
   $("found").replaceChildren();
+  $("others").replaceChildren();
+  $("also").hidden = list.length < 2;
   list.forEach((line, i) => {
     const there = $(`line-${line.n}`);
     there.className = i ? "at" : "best";
     if (i > 2) return;
-    const button = make("button", make("li", $("found")));
+    const button = make("button", make("li", $(i ? "others" : "found")));
     make("q", button, line.t);
     make("small", button, line.title ? `${line.title} (page ${line.p})` : `Page ${line.p}`);
     button.onclick = () => {
@@ -379,7 +381,7 @@ function show(list, scroll) { // marks the lines in the document, the best one s
       there.scrollIntoView({ block: "center" });
     };
   });
-  if (list.length > 3) make("li", $("found"), `${list.length - 3} more ${list.length === 4 ? "line is" : "lines are"} marked in the document.`, "rest");
+  if (list.length > 3) make("li", $("others"), `${list.length - 3} more ${list.length === 4 ? "line is" : "lines are"} marked in the document.`, "rest");
   shown = list;
   const wide = matchMedia("(min-width:901px)").matches;
   if (scroll && list.length && wide) $(`line-${list[0].n}`).scrollIntoView({ block: "center" });
@@ -401,6 +403,14 @@ function format(text) { // only elements and text, so nothing in an answer can r
 const note = (text, wrong = false) => { $("note").textContent = text; $("note").className = wrong ? "note wrong" : "note"; };
 let shown = [];
 const asked = []; // in this visit, the newest first; it is saved nowhere
+
+// The best line, and up to two more: those beside it in the same section first, others only if
+// they fit almost as well.
+function related(ranked) {
+  const [{ line: best, score: top }] = ranked, same = (r) => r.line.s === best.s && doc.sections.length > 1;
+  const more = ranked.slice(1, 4).filter((r) => r.score >= (same(r) ? 0.75 : 0.85) * top);
+  return [best, ...more.sort((a, b) => same(b) - same(a) || b.score - a.score).slice(0, 2).map((r) => r.line)];
+}
 
 function questions() { // what else could be asked: earlier questions, then the suggested ones
   const list = [...new Set([...asked, ...doc.ask])].filter((one) => one !== current?.question).slice(0, 5);
@@ -424,7 +434,7 @@ function ask(question) {
   $("asked").textContent = question;
   $("link").textContent = "Copy a link to this question";
   const { kind, ranked, chosen } = current;
-  const best = kind === "explain" ? chosen : kind === "summary" ? [] : ranked.slice(0, 3).filter((r, _i, all) => r.score >= 0.8 * all[0].score).map((r) => r.line);
+  const best = kind === "explain" ? chosen : kind === "summary" ? [] : related(ranked);
   show(best, true);
   $("hint").textContent = hint(current, best.length);
   if (ai.phase === "ready") write(current);
@@ -457,6 +467,10 @@ function write(job) {
         const from = sourceOf(text, used).map((r) => r.line);
         // The line it comes from is always among those that are shown.
         if (from.length && job.kind === "short" && !shown.includes(from[0])) show([from[0], ...shown].slice(0, 3), true);
+        else if (from.length && job.kind === "short" && doc.sections.length > 1) { // the AI agrees with the best line
+          const near = shown.filter((line) => line.s === from[0].s);
+          if (near.length < shown.length && near[0] === from[0]) show(near, false);
+        }
         if (from.length && job.kind === "summary") show(from, false);
         if (job.kind === "short" && job.ranked[0].score < SURE) $("hint").textContent = "";
         note("Written by a small AI on this computer. It can be wrong. The marked lines are what counts.");
@@ -519,4 +533,4 @@ if (linked()) ask(linked());
 window.onhashchange = () => { if (linked()) ask(linked()); };
 draw();
 check();
-window.askable = { LOOK, say, ask, rank, jobFor, answer, checked, sourceOf, like, ai }; // for the tests
+window.askable = { related, LOOK, say, ask, rank, jobFor, answer, checked, sourceOf, like, ai }; // for the tests
