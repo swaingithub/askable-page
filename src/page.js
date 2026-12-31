@@ -85,8 +85,29 @@ function near(a, b) {
     || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(a, 2) === rest(b, 2));
 }
 
-function jobFor(question, again = false) {
-  const ranked = rank(question = repair(question));
+// "And the owner?", "How often?", "When do I get it back?" only make sense after another question.
+function follows(question) {
+  const q = question.trim().toLowerCase();
+  if (/^(and|or|but|also|then|so)\b|^(what|how) about\b/.test(q)) return true;
+  const about = words(q).filter((w) => !ASKING.has(w) && !/^(it|that|this|they|them|those|these)$/.test(w));
+  return !about.length || (about.length < 4
+    && /\b(it|its|they|them|their|those|these|that|this)\b(?! (document|agreement|page|text|contract|file))/.test(q));
+}
+
+// Both questions count, the new one more. What comes next is often close to the last answer,
+// but is seldom the same line again.
+const BEFORE = { weight: 0.3, close: 0.8, reach: 8, same: 0.5 };
+function rankAfter(question, before) {
+  const old = new Map(rank(before.text).map((r) => [r.line, r.score])), last = before.line;
+  return rank(question).map(({ line, score }) => ({ line, score: score + BEFORE.weight * old.get(line)
+    + BEFORE.close * Math.max(0, 1 - Math.abs(line.n - last.n) / BEFORE.reach) - (line === last ? BEFORE.same : 0) }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function jobFor(question, again = false, before = null) {
+  question = repair(question);
+  if (before && !(follows(question) && kindOf(question) !== "summary")) before = null;
+  const ranked = before ? rankAfter(question, before) : rank(question);
   let kind = again ? "again" : kindOf(question), chosen;
   if (kind === "summary") chosen = overview(5_000);
   else if (kind === "explain") { // the whole section that fits best
@@ -113,9 +134,10 @@ function jobFor(question, again = false) {
   const other = kind === "short" && ranked[0].score >= FITS; // "synthetics" for "laundry"
   const note = gone.length && !again && !other
     ? `\nThe CONTEXT never mentions: ${gone.join(", ")}. Answer only if it clearly says the same in other words.` : "";
-  return { question, kind, again, chosen, ranked, gone, messages: [
+  const full = before ? `${before.text} ${question}` : question; // what it means by itself
+  return { question, full, before, kind, again, chosen, ranked, gone, messages: [
     { role: "system", content: doc.prompts[other ? "again" : kind] },
-    { role: "user", content: `CONTEXT:\n${context}\n\nQUESTION: ${question}${note}` },
+    { role: "user", content: `CONTEXT:\n${context}\n\nQUESTION: ${question}${before ? `\n(It follows the question "${before.text}")` : ""}${note}` },
   ] };
 }
 
@@ -149,8 +171,8 @@ function checked(text, job) {
   if (!text || NOT_THERE.test(text)) return "";
   if (/\b(implies|implying|suggests|presumably|probably)\b/i.test(text) && !/\b(implies|suggests|probably)\b/i.test(job.chosen.map((line) => line.t).join(" "))) return ""; // a guess
   const source = job.chosen.map((line) => `${line.title} ${line.t}`).join(" ");
-  const has = new Set(words(source)), asked = new Set(words(job.question));
-  const real = numbers(`${source} ${job.question}`);
+  const has = new Set(words(source)), asked = new Set(words(job.full));
+  const real = numbers(`${source} ${job.full}`);
   const good = (part) => {
     if ([...numbers(part.replace(/^\s*\d+[.)]\s/, ""))].some((n) => !real.has(n))) return false; // made up
     if (job.kind === "short" || job.again) return true;
@@ -174,7 +196,7 @@ function checked(text, job) {
   if (all.length && above.length && all.every((w) => above.includes(w)) && !/^\s*who\b/i.test(job.question)) return "";
   const fresh = [...new Set(words(text))].filter((w) => !asked.has(w));
   const backed = fresh.filter((w) => has.has(w)).length;
-  const figures = [...numbers(text)].some((n) => !numbers(job.question).has(n));
+  const figures = [...numbers(text)].some((n) => !numbers(job.full).has(n));
   if (!text || (fresh.length >= 3 && backed < fresh.length / 4)) return "";
   if (job.gone.length && backed < 2 && !figures) return ""; // "The internet is not included"
   return rightLine(text, job) ? text : "";
@@ -196,7 +218,7 @@ function rightLine(text, job) {
   if (!others.length || !source || source.line === job.ranked[0].line) return true;
   const both = new Set([...said, ...source.line.words]);
   return others.some((w) => source.line.spelled.some((x) => like(w, x) >= 0.33))
-    || new Set(words(job.question).filter((w) => !ASKING.has(w) && both.has(w) && having.has(w))).size >= 2;
+    || new Set(words(job.full).filter((w) => !ASKING.has(w) && both.has(w) && having.has(w))).size >= 2;
 }
 
 // Words of a question that are nowhere in the document.
@@ -362,9 +384,9 @@ async function answer(job, onText) {
   const text = checked(await say(job, onText), job);
   if (text || job.kind === "summary") return { text, job };
   // Only the two best lines, then as much as it can read. With no word in common, the best are a guess.
-  const sure = words(job.question).some((w) => having.has(w) && !ASKING.has(w));
+  const sure = words(job.full).some((w) => having.has(w) && !ASKING.has(w));
   for (const again of sure ? ["best", "all"] : ["all"]) {
-    const next = jobFor(job.question, again);
+    const next = jobFor(job.question, again, job.before);
     onText?.("");
     const found = checked(await say(next, onText), next);
     if (found || again === "all") return { text: found, job: next };
@@ -501,6 +523,7 @@ function format(text) { // only elements and text, so nothing in an answer can r
 const note = (text, wrong = false) => { $("note").textContent = text; $("note").className = wrong ? "note wrong" : "note"; };
 let shown = [];
 const asked = []; // in this visit, the newest first; it is saved nowhere
+const after = new Map(); // which question each follow-up came after, for asking it again
 
 // The best line, and up to two more: those beside it in the same section first, others only if
 // they fit almost as well.
@@ -513,17 +536,20 @@ function related(ranked) {
 function questions() { // what else could be asked: earlier questions, then the suggested ones
   const list = [...new Set([...asked, ...doc.ask])].filter((one) => one !== asked[0]).slice(0, 4);
   $("tries").replaceChildren();
-  for (const one of list) make("button", $("tries"), one).onclick = () => ask(one);
+  for (const one of list) make("button", $("tries"), one).onclick = () => ask(one, after.get(one) || null);
   $("tries").hidden = !list.length;
 }
 
-function ask(question) {
+// ``before`` is the question that this one may follow: the last one, if nothing else is said.
+function ask(question, before) {
   question = question.trim();
+  if (before === undefined && current && shown.length) before = { text: current.full.slice(-300), line: shown[0] };
   if (!question) return $("question").focus();
   $("question").value = question;
   if (matchMedia("(min-width:901px)").matches) $("question").select(); // so the next one replaces it
   if (current && !current.done) { current.done = true; ai.engine?.interruptGenerate(); }
-  current = jobFor(question);
+  current = jobFor(question, false, before);
+  after.set(question, current.before);
   if (asked.includes(question)) asked.splice(asked.indexOf(question), 1);
   asked.unshift(question);
   questions();
@@ -536,6 +562,8 @@ function ask(question) {
   const { kind, ranked, chosen } = current;
   const best = kind === "explain" ? chosen : kind === "summary" ? [] : related(ranked);
   show(best, true, kind === "explain" ? 6 : 1);
+  $("context").hidden = !current.before;
+  $("last").textContent = current.before?.text || "";
   $("topics").hidden = true;
   if (kind === "summary") covers();
   $("hint").textContent = hint(current, best.length);
@@ -612,6 +640,7 @@ function draw() {
 
 for (const model of doc.models) make("option", $("model"), `${model.name}, ${model.gb}${model.key === "light" ? ", more mistakes" : ""}`).value = model.key;
 $("model").onchange = () => { ai.model = doc.models.find((m) => m.key === $("model").value); draw(); };
+$("alone").onclick = () => ask($("asked").textContent, null);
 $("form").onsubmit = (event) => { event.preventDefault(); ask($("question").value); };
 $("get").onclick = () => load();
 $("have").onclick = () => $("file").click();
@@ -635,11 +664,11 @@ $("go").disabled = false;
 const linked = () => { try { return decodeURIComponent(location.hash.match(/^#ask=(.+)/)?.[1] || "").slice(0, 400); } catch { return ""; } };
 $("link").hidden = !location.protocol.startsWith("http") || !navigator.clipboard;
 $("link").onclick = async () => {
-  await navigator.clipboard.writeText(`${location.href.split("#")[0]}#ask=${encodeURIComponent(current.question)}`);
+  await navigator.clipboard.writeText(`${location.href.split("#")[0]}#ask=${encodeURIComponent(current.full)}`);
   $("link").textContent = "Link copied";
 };
 if (linked()) ask(linked());
 window.onhashchange = () => { if (linked()) ask(linked()); };
 draw();
 check();
-window.askable = { related, LOOK, say, ask, rank, jobFor, answer, checked, sourceOf, like, ai }; // for the tests
+window.askable = { follows, rankAfter, related, LOOK, say, ask, rank, jobFor, answer, checked, sourceOf, like, ai }; // for the tests

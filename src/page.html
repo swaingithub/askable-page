@@ -70,7 +70,7 @@ input:placeholder-shown+#go,#go:disabled{background:#ecece7;color:#7b8088}
 #said,#topics:not([hidden])~#said{margin-top:26px;padding-top:22px;border-top:1px solid #dcdcd6}
 #from[hidden]~#said{margin-top:0}
 .answer{font-size:17px;line-height:1.55}.answer p+p,.answer ul{margin-top:10px}.answer ul{margin-bottom:0;padding-left:20px}.answer li+li{margin-top:7px}
-.note{font-size:14px;color:#565c66}#note{margin-top:10px}#hint:not(:empty){margin-top:16px}.note.wrong{color:var(--wrong)}
+.note{font-size:14px;color:#565c66}#context{margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #dcdcd6}#note{margin-top:10px}#hint:not(:empty){margin-top:16px}.note.wrong{color:var(--wrong)}
 .topics{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .topics button{text-align:left;background:none;border:0;border-bottom:1px solid #dcdcd6;padding:9px 0;font:600 17px/1.3 var(--read)}
 .topics button:hover{background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 50%/100% 70%}
@@ -141,6 +141,7 @@ article{font:19px/1.62 var(--read)}
       <section id="result" hidden aria-live="polite">
         <div class="sheet" id="sheet">
           <h2 class="unseen" id="asked"></h2>
+          <p class="note" id="context" hidden>Understood together with “<span id="last"></span>”. <button class="link" id="alone" type="button">Ask it alone</button></p>
           <div id="topics" hidden><h3>What this document covers</h3><div class="topics" id="covers"></div></div>
           <h3 id="from">From the document</h3>
           <ul class="found" id="found"></ul>
