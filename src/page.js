@@ -367,7 +367,10 @@ function show(list, scroll) { // marks the lines in the document, the best one s
   document.querySelectorAll(".at,.best").forEach((old) => { old.className = ""; });
   $("found").replaceChildren();
   $("others").replaceChildren();
+  $("from").hidden = !list.length;
   $("also").hidden = list.length < 2;
+  $("also").open = false;
+  $("count").textContent = list.length === 2 ? "1 more line about this" : `${Math.min(list.length, 3) - 1} more lines about this`;
   list.forEach((line, i) => {
     const there = $(`line-${line.n}`);
     there.className = i ? "at" : "best";
@@ -386,6 +389,9 @@ function show(list, scroll) { // marks the lines in the document, the best one s
   const wide = matchMedia("(min-width:901px)").matches;
   if (scroll && list.length && wide) $(`line-${list[0].n}`).scrollIntoView({ block: "center" });
 }
+
+// What the AI thinks to itself comes first, between two marks. Nobody needs to see that.
+const spoken = (text) => text.replace(/^\s*<think>[\s\S]*?(<\/think>\s*|$)/, "").replace(/^\s*<[a-z/]*$/i, "");
 
 function format(text) { // only elements and text, so nothing in an answer can run
   const box = $("answer");
@@ -459,7 +465,7 @@ function write(job) {
   queue = queue.then(async () => {
     if (job !== current || job.done) return;
     try {
-      const { text, job: used } = await answer(job, (now) => { if (job === current) format(now); });
+      const { text, job: used } = await answer(job, (now) => { if (job === current) format(spoken(now)); });
       if (job !== current) return;
       job.done = true;
       if (text) {
@@ -473,7 +479,7 @@ function write(job) {
         }
         if (from.length && job.kind === "summary") show(from, false);
         if (job.kind === "short" && job.ranked[0].score < SURE) $("hint").textContent = "";
-        note("Written by a small AI on this computer. It can be wrong. The marked lines are what counts.");
+        note("Written by AI. If in doubt, the yellow line counts.");
       } else { // the lines have to speak for themselves
         $("said").hidden = true;
         $("hint").textContent = job.kind === "summary" ? "The AI could not write a summary. Ask about one thing in the document." : hint(job, shown.length, true);
