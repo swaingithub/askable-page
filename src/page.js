@@ -598,6 +598,14 @@ $("get").onclick = () => load();
 $("have").onclick = () => $("file").click();
 $("file").onchange = () => { if ($("file").files[0]) bring($("file").files[0]); };
 $("remove").onclick = () => remove();
+const themed = () => $("theme").setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? "Switch to light" : "Switch to dark");
+$("theme").onclick = () => {
+  const root = document.documentElement, theme = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = root.style.colorScheme = theme;
+  try { localStorage.setItem("askable-theme", theme); } catch { /* storage is off */ }
+  themed();
+};
+themed();
 questions();
 $("opening").remove();
 paper();

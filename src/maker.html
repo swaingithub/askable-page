@@ -11,10 +11,10 @@ word meanings from potion-multilingual-128M by Minish (MIT licence).
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- No address at all is allowed, so a document can't leave this computer. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Askable Page: make a page that answers questions</title>
+<title>Askable Page: send a page that answers</title>
 <meta name="description" content="Drop a PDF and save it as one web page that answers questions and marks the line. No server, no account, no API key.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Turn a document into a page that answers questions">
+<meta property="og:title" content="Send a page that answers">
 <meta property="og:description" content="Drop a PDF and save it as one web page that answers questions and marks the line. No server, no account, no API key.">
 <meta property="og:url" content="https://swaingithub.github.io/askable-page/">
 <meta property="og:image" content="https://swaingithub.github.io/askable-page/preview.png">
@@ -25,137 +25,183 @@ word meanings from potion-multilingual-128M by Minish (MIT licence).
 <style>
 :root{
   color-scheme:light dark;
-  --desk:light-dark(#f8f9fa,#0e1013); --paper:light-dark(#fff,#181b1f); --band:light-dark(#eceef1,#13161a);
-  --ink:light-dark(#15181d,#eceef1); --dim:light-dark(#59606b,#a0a7b2); --line:light-dark(#d5d9df,#2c3138); --edge:light-dark(#8a919c,#5a626d);
-  --mark:light-dark(#ffe45c,#f0d743); --wrong:light-dark(#a3260f,#ff9d87);
+  --desk:light-dark(#fbfbf9,#121417); --paper:light-dark(#fff,#1b1e23); --ink:light-dark(#141619,#f0f1f3); --dim:light-dark(#565c66,#a4abb6);
+  --line:light-dark(#dcdcd6,#2d3239); --edge:light-dark(#8b8f97,#5c646f); --mark:#ffe45c; --wrong:light-dark(#a3260f,#ff9d87);
   --read:Charter,"Iowan Old Style","Source Serif 4",Georgia,serif; --ui:system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.55 var(--ui)}
-a{color:inherit;text-underline-offset:3px}
-p{margin:0}
-button{font:inherit;font-weight:600;cursor:pointer;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:11px 20px}
-button.plain{background:none;color:inherit;border-color:var(--line);font-weight:400}button.plain:hover{border-color:var(--edge)}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.55 var(--ui)}
+a{color:inherit;text-underline-offset:4px}
+p,h1,h2,h3{margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+.main{font-weight:600;background:var(--ink);color:var(--desk);border:0;border-radius:999px;padding:13px 26px}
+.main:hover{background:light-dark(#33373d,#fff)}
+.plain{background:none;border:1px solid var(--edge);border-radius:999px;padding:12px 22px}
 button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid light-dark(#2459c9,#8db2ff);outline-offset:2px}
-.wide{max-width:1160px;margin:0 auto;padding:0 32px}
+:focus-visible{outline:3px solid light-dark(#2459c9,#8db2ff);outline-offset:3px}
+.wide{max-width:1240px;margin:0 auto;padding:0 40px}
 
-header .wide{display:flex;align-items:center;gap:10px;height:64px}
-header svg{width:24px;height:24px}header strong{font:600 18px/1 var(--read)}
-header nav{margin-left:auto;display:flex;gap:24px;font-size:15px}header nav a{text-decoration:none}header nav a:hover{text-decoration:underline}
-
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:64px;align-items:center;padding-top:40px;padding-bottom:72px}
-h1{font:700 clamp(34px,4.4vw,52px)/1.14 var(--read);letter-spacing:-.015em;margin:0 0 18px;text-wrap:balance}
-mark{background:var(--mark);color:#15181d;padding:0 5px;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-h1 mark{background:linear-gradient(transparent 14%,var(--mark) 14% 93%,transparent 93%)}
-.lead{font-size:18px;color:var(--dim);max-width:46ch}
-.drop{background:var(--paper);border:1.5px dashed var(--edge);border-radius:10px;padding:30px 24px;margin:28px 0 14px;display:flex;align-items:center;gap:20px}
+/* Top */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(880px,100vh)}
+.left{display:flex;flex-direction:column;padding:0 56px 40px max(40px,calc((100vw - 1240px)/2 + 40px))}
+.top{display:flex;align-items:center;gap:10px;height:84px;font:600 19px/1 var(--read)}
+.logo{width:26px;height:26px;flex:none}
+.say{margin:auto 0;padding:24px 0;max-width:580px}
+h1{font:700 clamp(42px,4.9vw,74px)/1.03 var(--read);letter-spacing:-.025em;text-wrap:balance}
+.lead{font-size:20px;color:var(--dim);margin:22px 0 32px;max-width:30em}
+.drop{border:1.5px dashed var(--edge);border-radius:18px;background:var(--paper);padding:24px;display:flex;align-items:center;gap:20px;transition:border-color .15s}
 .drop.over{border-style:solid;border-color:var(--ink)}
-.drop p{font-size:15px;color:var(--dim)}.drop strong{display:block;color:var(--ink);font-size:16px}
-.drop button{margin-left:auto;flex:none}
-.safe{font-size:15px;color:var(--dim)}
+.drop p{font-size:15px;line-height:1.4;color:var(--dim)}.drop strong{display:block;color:var(--ink);font-size:17px}.drop button{margin-left:auto;flex:none}
+.safe{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--dim);margin-top:18px}.safe svg{flex:none;width:18px;height:18px}
 
-/* What comes out, drawn small. */
-.hero:has(form:not([hidden])){align-items:start}.hero:has(form:not([hidden])) .proof{position:sticky;top:32px;margin-top:48px}
-.proof{border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden;box-shadow:0 18px 50px -24px rgb(0 0 0/.35);font-size:13px;user-select:none}
-.proof .bar{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line);font:600 13px/1 var(--read)}
-.proof .bar small{font:12px/1 var(--ui);color:var(--dim)}
-.proof .two{display:grid;grid-template-columns:1.12fr 1fr}
-.proof .text{padding:22px;font:14px/1.7 var(--read)}.proof .text b{display:block;font-size:16px;margin-bottom:6px}.proof .text span{color:var(--dim)}
-.proof .side{border-left:1px solid var(--line);background:var(--desk);padding:18px}
-.proof .ask{border:1px solid var(--edge);border-radius:6px;background:var(--paper);padding:8px 10px;margin-bottom:16px}
-.proof .side small{display:block;color:var(--dim);margin-bottom:5px;font-weight:600}
-.proof .side q{quotes:none;font:16px/1.55 var(--read)}.proof .side p+small{margin-top:16px}
+.right{background:var(--mark);color:#141619;position:relative;display:flex;flex-direction:column;padding:0 48px 48px;overflow:hidden}
+.right nav{display:flex;justify-content:flex-end;align-items:center;gap:26px;height:84px;font-size:16px}
+.right nav a{text-decoration:none}.right nav a:hover{text-decoration:underline}
+.right :focus-visible{outline-color:#141619}
+.theme{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none}
+.theme svg{width:20px;height:20px}
+.moon{display:none}[data-theme=dark] .sun{display:none}[data-theme=dark] .moon{display:block}
 
-/* The document that was chosen. */
-form{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:28px;margin:28px 0 14px}
-form h2{font:700 22px/1.25 var(--read);margin:0 0 2px;overflow-wrap:anywhere}
+/* The example: click a question, and the marker runs over its answer. */
+.show{margin:auto;width:100%;max-width:560px;color:#141619}
+.sheet{background:#fff;padding:40px 44px 92px;font:18px/1.72 var(--read);box-shadow:0 30px 60px -30px rgb(0 0 0/.4)}
+.sheet b{display:block;font-size:23px;line-height:1.2;margin-bottom:12px}
+.sheet span{background:linear-gradient(#ffe45c,#ffe45c) no-repeat 0 55%/0 88%;transition:background-size 0s;padding:1px 0}
+.sheet span.on{background-size:100% 88%;transition:background-size .7s cubic-bezier(.3,.7,.3,1)}
+.talk{position:relative;margin:-62px -20px 0 64px;background:#141619;color:#fff;padding:22px 24px;border-radius:14px}
+.talk p{font-size:15px;color:#b6bcc6;margin-bottom:12px}
+.talk div{display:flex;flex-wrap:wrap;gap:8px}
+.talk button{background:none;border:1px solid #555b65;border-radius:999px;color:#fff;padding:8px 15px;font-size:15px}
+.talk button:hover{border-color:#fff}
+.talk button[aria-pressed=true]{background:#ffe45c;border-color:#ffe45c;color:#141619;font-weight:600}
+
+/* The document that was chosen */
+form{border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:26px}
+form h2{font:700 23px/1.25 var(--read);overflow-wrap:anywhere}
 .dim{color:var(--dim);font-size:15px}
-label.field,fieldset{display:block;border:0;padding:0;margin:20px 0 0;font-weight:600}
-legend{padding:0}small{font-weight:400}form small{display:block;color:var(--dim);font-size:14px}
-input[type=text]{display:block;width:100%;font:inherit;font-weight:400;color:inherit;background:none;border:1px solid var(--edge);border-radius:6px;padding:10px 12px;margin-top:8px}
-input::placeholder{color:var(--dim);opacity:.75}
-.check{display:flex;gap:10px;align-items:flex-start;margin:20px 0}.check input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--ink)}
+label.field,fieldset{display:block;border:0;padding:0;margin:18px 0 0;font-weight:600;font-size:16px}
+legend{padding:0}form small{display:block;font-weight:400;color:var(--dim);font-size:14px}
+input[type=text]{display:block;width:100%;font:inherit;font-weight:400;color:inherit;background:var(--desk);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin-top:8px}
+input::placeholder{color:var(--dim);opacity:.8}
+.check{display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:16px}.check input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
-.note{border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
-progress{width:100%;height:6px;accent-color:var(--ink);margin-top:14px}
-#state:not(:empty){margin-top:10px}.wrong{color:var(--wrong)}
+.note{margin-top:16px}
+progress{width:100%;height:6px;accent-color:var(--ink);margin-top:16px}
+#state:not(:empty){margin-top:12px}.wrong{color:var(--wrong)}
 
-.how{background:var(--band);border-block:1px solid var(--line);padding:56px 0}
-h2.big{font:700 28px/1.2 var(--read);margin:0 0 28px}
-.how ol{list-style:none;counter-reset:n;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
-.how li{counter-increment:n;border-top:2px solid var(--ink);padding-top:14px}
-.how li::before{content:counter(n);font:600 15px/1 var(--ui);color:var(--dim)}
-.how h3,.facts h3{font-size:17px;margin:8px 0 4px}.how p,.facts p{color:var(--dim);font-size:15px}
-.facts{padding-top:56px;padding-bottom:64px;display:grid;grid-template-columns:repeat(2,1fr);gap:0 64px}
-.facts h2{grid-column:1/-1}.facts div{border-top:1px solid var(--line);padding:16px 0 22px}.facts h3{margin-top:0}
-footer{border-top:1px solid var(--line);padding:22px 0;font-size:14px;color:var(--dim)}footer .wide{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+/* Three steps, drawn */
+.how{padding-top:120px;padding-bottom:120px}
+h2.big{font:700 clamp(32px,3.6vw,50px)/1.08 var(--read);letter-spacing:-.02em;text-wrap:balance}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:56px;margin-top:60px}
+.steps h3,.facts h3{font:700 23px/1.25 var(--read)}
+.steps p{color:var(--dim);margin-top:8px}
+.art{height:210px;display:grid;place-items:center;margin-bottom:26px;border-bottom:1.5px solid var(--ink);color:var(--ink)}
+.art svg{width:100%;height:100%}
+.art .p{fill:var(--paper);stroke:currentColor;stroke-width:1.8}.art .l{stroke:var(--edge);stroke-width:3;stroke-linecap:round}.art .m{stroke:#ffe45c;stroke-width:11}
+.art text{font:600 13px var(--ui);fill:currentColor}
 
-@media(max-width:960px){.hero{grid-template-columns:1fr;gap:44px;padding-top:24px}.how ol{grid-template-columns:1fr;gap:24px}}
-@media(max-width:640px){.wide{padding:0 18px}.facts{grid-template-columns:1fr}.drop{flex-direction:column;align-items:flex-start}.drop button{margin:0;width:100%}.proof .two{grid-template-columns:1fr}.proof .side{border-left:0;border-top:1px solid var(--line)}header nav{gap:16px}form{padding:20px 16px}}
+/* What to expect */
+.facts{background:light-dark(#141619,#0a0c0e);color:#f0f1f3;padding:110px 0}
+.facts .wide{display:grid;grid-template-columns:5fr 7fr;gap:72px}
+.facts h2 em{font-style:normal;color:#ffe45c}
+.facts dl{margin:0}.facts dl>div{display:grid;grid-template-columns:11em 1fr;gap:28px;padding:20px 0;border-top:1px solid #363b43}
+.facts dt{font-weight:600}.facts dd{margin:0;color:#b6bcc6}
+
+.end{padding-top:110px;padding-bottom:110px;display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);padding:26px 0;font-size:15px;color:var(--dim)}footer .wide{display:flex;flex-wrap:wrap;gap:8px 28px}footer span:first-child{margin-right:auto}
+
+@media(max-width:1000px){
+  .hero{grid-template-columns:1fr;min-height:0}.left{padding:0 24px 48px}.say{padding-top:16px;margin:0}
+  .right{padding:0 24px 56px}.right nav{position:absolute;top:0;right:24px}.show{padding-top:56px}
+  .hero{position:relative}.right{position:static}.right nav{color:var(--ink)}.right nav :focus-visible{outline-color:currentColor}
+  .steps{grid-template-columns:1fr;gap:44px;margin-top:40px}.how,.end{padding-top:72px;padding-bottom:72px}
+  .facts{padding:72px 0}.facts .wide{grid-template-columns:1fr;gap:36px}.wide{padding-left:24px;padding-right:24px}
+}
+@media(max-width:560px){
+  .drop{flex-direction:column;align-items:stretch}.drop button{margin:0}.sheet{padding:28px 24px 84px;font-size:16px}.talk{margin:-56px 0 0 20px;padding:18px}
+  .facts dl>div{grid-template-columns:1fr;gap:4px}.right nav{gap:16px}.right nav a[href*=github]{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sheet span.on{transition:none}}
 </style>
+<script>
+// Before anything is drawn, so that the page doesn't flash in the other colours.
+(() => {
+  let theme;
+  try { theme = localStorage.getItem("askable-theme"); } catch { /* storage is off */ }
+  theme ||= matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = document.documentElement.style.colorScheme = theme;
+})();
+</script>
 </head>
 <body>
-<header><div class="wide">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="1" width="18" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 6h10M7 18h6" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 12h13" stroke="var(--mark)" stroke-width="5"/></svg>
-  <strong>Askable Page</strong>
-  <nav><a href="example.html" id="example" hidden>Example</a><a href="https://github.com/swaingithub/askable-page" rel="noopener">GitHub</a></nav>
-</div></header>
 <main>
-  <div class="wide hero">
-    <div>
-      <h1>Turn a document into a page that <mark>answers questions</mark></h1>
-      <p class="lead">Send one file instead of a long PDF. Readers type a question, and the page marks the line that answers it.</p>
-      <div class="drop" id="drop">
-        <p id="hint"><strong>Drop your document here</strong>PDF, text or Markdown</p>
-        <button id="choose" type="button" disabled>Loading …</button>
-        <input type="file" id="file" accept=".pdf,.txt,.md" hidden aria-label="Document">
+  <div class="hero">
+    <div class="left">
+      <div class="top"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="1" width="18" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 6h10M7 18h6" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 12h13" stroke="#ffe45c" stroke-width="5"/></svg>Askable Page</div>
+      <div class="say">
+        <h1>Send a page that answers.</h1>
+        <p class="lead">Nobody reads a long PDF. Turn it into one web page: people ask in their own words, and it marks the line they need.</p>
+        <div class="drop" id="drop">
+          <p id="hint"><strong>Drop your document here</strong>PDF, text or Markdown</p>
+          <button class="main" id="choose" type="button" disabled>Loading …</button>
+          <input type="file" id="file" accept=".pdf,.txt,.md" hidden aria-label="Document">
+        </div>
+        <form id="form" hidden>
+          <h2 id="name"></h2>
+          <p class="dim" id="about"></p>
+          <label class="field">Title of the page<input type="text" id="title" maxlength="120" required></label>
+          <fieldset>
+            <legend>Questions to suggest <small>Up to three that readers often have. You can leave these empty.</small></legend>
+            <input type="text" class="ask" maxlength="200" aria-label="First question" placeholder="How much is the deposit?">
+            <input type="text" class="ask" maxlength="200" aria-label="Second question">
+            <input type="text" class="ask" maxlength="200" aria-label="Third question">
+          </fieldset>
+          <label class="check"><input type="checkbox" id="original" checked><span>Include the original file <small id="size"></small></span></label>
+          <div class="acts"><button class="main" id="save">Save the page</button><button class="plain" type="button" id="other">Use another document</button></div>
+          <p class="dim note">Everyone who gets the page can read the whole document, so only send it to people who may.</p>
+        </form>
+        <progress id="bar" max="1" hidden aria-label="Working"></progress>
+        <p id="state" role="status"></p>
+        <p class="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Your document stays on this computer. Nothing is uploaded.</p>
       </div>
-      <form id="form" hidden>
-        <h2 id="name"></h2>
-        <p class="dim" id="about"></p>
-        <label class="field">Title of the page<input type="text" id="title" maxlength="120" required></label>
-        <fieldset>
-          <legend>Questions to suggest <small>Up to three that readers often have. You can leave these empty.</small></legend>
-          <input type="text" class="ask" maxlength="200" aria-label="First question" placeholder="How much is the deposit?">
-          <input type="text" class="ask" maxlength="200" aria-label="Second question">
-          <input type="text" class="ask" maxlength="200" aria-label="Third question">
-        </fieldset>
-        <label class="check"><input type="checkbox" id="original" checked><span>Include the original file <small id="size"></small></span></label>
-        <div class="acts"><button id="save">Save the page</button><button class="plain" type="button" id="other">Use another document</button></div>
-        <p class="dim note">Everyone who gets the page can read the whole document, so only send it to people who may.</p>
-      </form>
-      <progress id="bar" max="1" hidden aria-label="Working"></progress>
-      <p id="state" role="status"></p>
-      <p class="safe">Your document stays on this computer. This page has no server and can't send anything.</p>
     </div>
-    <div class="proof" aria-hidden="true">
-      <div class="bar">Rental agreement <small>2 pages</small></div>
-      <div class="two">
-        <div class="text"><b>5. Living in the flat</b><span>Walls may be painted in light colours, but have to be white again at the end. Between 10 pm and 6 am it must be quiet in the building.</span> <mark>Rubbish is collected on Mondays and Thursdays.</mark> <span>One parking space, number 17, belongs to the flat.</span></div>
-        <div class="side"><div class="ask">When is the trash picked up?</div><small>From the document</small><p><q><mark>Rubbish is collected on Mondays and Thursdays.</mark></q></p><small>In simple words</small><p>The trash is collected on Mondays and Thursdays.</p></div>
+    <div class="right">
+      <nav aria-label="Main">
+        <a href="example.html" id="example" hidden>Example</a><a href="https://github.com/swaingithub/askable-page" rel="noopener">GitHub</a>
+        <button class="theme" id="theme" type="button"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+      </nav>
+      <div class="show">
+        <div class="sheet"><b>5. Living in the flat</b><span>At most four people may live in the flat.</span> Visitors can stay up to 14 nights in a row. <span>One cat or one small dog is fine;</span> the tenant pays for any scratches. Between 10 pm and 6 am it must be quiet in the building. <span>Rubbish is collected on Mondays and Thursdays.</span> One parking space, number 17, belongs to the flat.</div>
+        <div class="talk"><p>Ask this rental agreement</p><div id="demo"><button type="button">When is the trash picked up?</button><button type="button">Can I have a pet?</button><button type="button">How many can live here?</button></div></div>
       </div>
     </div>
   </div>
-  <section class="how"><div class="wide">
-    <h2 class="big">How it works</h2>
-    <ol>
-      <li><h3>Drop your document</h3><p>It is read here, in your browser. A few pages take about two seconds.</p></li>
-      <li><h3>Save the page</h3><p>You get one file. Send it by mail or chat, or put it on any website.</p></li>
-      <li><h3>Readers ask</h3><p>They use their own words. "Trash" also finds "rubbish".</p></li>
-    </ol>
-  </div></section>
-  <section class="wide facts">
-    <h2 class="big">Good to know</h2>
-    <div><h3>Private</h3><p>No account and no upload. Questions stay on the reader's own device.</p></div>
-    <div><h3>Works on phones</h3><p>The search is inside the page, so readers install nothing.</p></div>
-    <div><h3>Every answer has its proof</h3><p>The exact line is marked, so nobody has to trust an AI blindly.</p></div>
-    <div><h3>Full sentences if you like</h3><p>On a computer, readers can add a free AI that writes answers. It can make mistakes.</p></div>
-    <div><h3>Best for a few pages in English</h3><p>Contracts, rules, guides. Long technical books get more wrong lines.</p></div>
-    <div><h3>What doesn't work</h3><p>Scans, because they are pictures without text. A finished page has about 15 MB.</p></div>
+
+  <section class="wide how">
+    <h2 class="big">From PDF to answers in three steps</h2>
+    <div class="steps">
+      <div><div class="art"><svg viewBox="0 0 300 200" aria-hidden="true"><rect x="58" y="40" width="184" height="130" rx="14" fill="none" stroke="var(--edge)" stroke-width="2" stroke-dasharray="7 7"/><g transform="rotate(-7 150 90)"><rect class="p" x="104" y="16" width="92" height="118"/><path class="l" d="M120 44h60M120 58h60M120 72h44"/><rect x="104" y="98" width="46" height="24" fill="var(--ink)"/><text x="114" y="115" style="fill:var(--desk)">PDF</text></g></svg></div><h3>Drop your document</h3><p>It is read right here in your browser. A few pages take about two seconds.</p></div>
+      <div><div class="art"><svg viewBox="0 0 300 200" aria-hidden="true"><rect class="p" x="62" y="28" width="176" height="126" rx="9"/><path d="M62 54h176" stroke="currentColor" stroke-width="1.8"/><circle cx="77" cy="41" r="3.5" fill="currentColor"/><circle cx="89" cy="41" r="3.5" fill="currentColor"/><path class="l" d="M80 76h74M80 92h74M80 124h52"/><path class="m" d="M80 108h70"/><path d="M172 54v100" stroke="currentColor" stroke-width="1.8"/><path class="m" d="M184 78h40"/><path class="l" d="M184 96h40M184 110h26"/><path d="M150 168v22m0 0-9-9m9 9 9-9" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></div><h3>Save one file</h3><p>That file is the whole page. Mail it, put it in a chat or on any website.</p></div>
+      <div><div class="art"><svg viewBox="0 0 300 200" aria-hidden="true"><rect class="p" x="104" y="14" width="92" height="172" rx="15"/><path class="l" d="M118 104h64M118 118h64M118 146h40"/><path class="m" d="M118 132h58"/><path d="M118 38h64v26h-50l-8 9v-9h-6z" fill="var(--ink)"/><path d="M128 51h40" stroke="var(--desk)" stroke-width="3" stroke-linecap="round"/><path d="M140 176h20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div><h3>People just ask</h3><p>On a phone or a laptop. "Trash" finds "rubbish", and the right line lights up.</p></div>
+    </div>
   </section>
+
+  <section class="facts"><div class="wide">
+    <h2 class="big">No server. No account. <em>Always with proof.</em></h2>
+    <dl>
+      <div><dt>Private</dt><dd>Nothing is uploaded, and questions stay on the reader's own device.</dd></div>
+      <div><dt>Proof</dt><dd>Every answer is a marked line of your document, so nobody has to trust an AI blindly.</dd></div>
+      <div><dt>Full sentences</dt><dd>On a computer, readers can add a free AI that also writes answers. It can make mistakes.</dd></div>
+      <div><dt>Made for</dt><dd>Contracts, rules and guides of a few pages in English. Long technical books get more wrong lines.</dd></div>
+      <div><dt>Not for</dt><dd>Scans, because they are pictures without text.</dd></div>
+      <div><dt>Size</dt><dd>About 15 MB for each page.</dd></div>
+    </dl>
+  </div></section>
+
+  <section class="wide end"><h2 class="big">Try it with your own document.</h2><button class="main" id="again" type="button">Choose a file</button></section>
 </main>
-<footer><div class="wide"><span>Free and open source, MIT licence</span><span>Made by Rakesh Swain</span></div></footer>
+<footer><div class="wide"><span>Made by Rakesh Swain</span><span>Free and open source, MIT licence</span></div></footer>
 <script type="application/json" id="shared">{{SHARED}}</script>
 <script type="text/plain" id="words">{{WORDS}}</script>
 <script type="text/plain" id="vectors">{{VECTORS}}</script>

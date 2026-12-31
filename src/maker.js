@@ -272,6 +272,23 @@ document.ondrop = (event) => {
   $("drop").hidden = false;
   open(event.dataTransfer.files[0]);
 };
+// The switch for light and dark, and the example beside the title.
+const themed = () => $("theme").setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? "Switch to light" : "Switch to dark");
+$("theme").onclick = () => {
+  const root = document.documentElement, theme = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = root.style.colorScheme = theme;
+  try { localStorage.setItem("askable-theme", theme); } catch { /* storage is off */ }
+  themed();
+};
+themed();
+const demo = [...$("demo").children], marked = [...document.querySelectorAll(".sheet span")], answers = [2, 1, 0];
+const point = (n) => {
+  demo.forEach((button, i) => button.setAttribute("aria-pressed", i === n));
+  marked.forEach((line, i) => line.classList.toggle("on", i === answers[n]));
+};
+demo.forEach((button, n) => { button.onclick = () => point(n); });
+setTimeout(() => point(0), 500);
+$("again").onclick = () => { scrollTo({ top: 0 }); if (!$("drop").hidden) $("choose").click(); };
 $("choose").textContent = "Choose a file";
 $("choose").disabled = false;
 $("example").hidden = !location.protocol.startsWith("http"); // a saved copy has no example beside it
