@@ -17,7 +17,7 @@ word meanings from potion-multilingual-128M by Minish (MIT licence).
 :root{
   color-scheme:light dark;
   --desk:light-dark(#e6e9ed,#101215); --paper:light-dark(#fff,#1a1d21); --ink:light-dark(#15181d,#eceef1);
-  --dim:light-dark(#59606b,#a0a7b2); --line:light-dark(#cfd4db,#343941); --mark:light-dark(#ffe45c,#6d5b00);
+  --dim:light-dark(#59606b,#a0a7b2); --line:light-dark(#cfd4db,#343941); --mark:light-dark(#ffe45c,#f0d743); --onmark:#15181d;
   --faint:light-dark(#fff6c4,#3a3417); --wrong:light-dark(#a3260f,#ff9d87);
   --read:Charter,"Iowan Old Style","Source Serif 4",Georgia,serif; --ui:system-ui,-apple-system,"Segoe UI",sans-serif;
 }
@@ -32,7 +32,7 @@ article h2{font-size:21px;line-height:1.3;margin:36px 0 8px}
 article p{margin:0 0 12px;max-width:66ch}
 .about{font:14px/1.5 var(--ui);color:var(--dim);margin:0 0 32px}
 .page{font:13px/1 var(--ui);color:var(--dim);border-top:1px solid var(--line);padding-top:8px;margin:36px 0 0}
-.at{background:var(--faint)} .best{background:var(--mark)}
+.at{background:var(--faint)} .best{background:var(--mark);color:var(--onmark)}
 .at,.best{border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 1px}
 aside{position:sticky;top:0;height:100vh;overflow:auto;padding:32px 32px 24px 8px;display:flex;flex-direction:column;gap:20px}
 label{display:block;font-weight:650;font-size:20px;margin-bottom:10px}
@@ -52,7 +52,7 @@ button.main:disabled{opacity:.45;cursor:default}
 h3{font-size:14px;font-weight:600;color:var(--dim);margin:18px 0 8px}
 .found{list-style:none;margin:0 0 10px;padding:0}
 .found li:first-child button{border-top:0;padding-top:2px;font-size:20px;line-height:1.45}
-.found li:first-child q{background:var(--mark);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 3px;border-radius:2px}
+.found li:first-child q{background:var(--mark);color:var(--onmark);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 3px;border-radius:2px}
 .found .rest{border-top:1px solid var(--line);padding-top:10px;color:var(--dim);font-size:14px}
 #said{border-top:1px solid var(--line);margin-top:16px}
 .small{font-size:14px;color:var(--dim);margin-top:14px}
