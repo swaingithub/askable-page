@@ -30,12 +30,15 @@ def fill(page: str, parts: dict[str, str]) -> str:
 
 def template() -> str:
     """The page that readers get, with places for the document."""
-    return fill((SRC / "page.html").read_text("utf-8"), {"SCRIPT": (SRC / "page.js").read_text("utf-8")})
+    return fill((SRC / "page.html").read_text("utf-8"), {
+        "MINDJS": (SRC / "mind.js").read_text("utf-8"),
+        "SEARCH": (SRC / "search.js").read_text("utf-8"), "SCRIPT": (SRC / "page.js").read_text("utf-8")})
 
 
 def tool() -> str:
     return fill((SRC / "maker.html").read_text("utf-8"), {
         "SCRIPT": (SRC / "maker.js").read_text("utf-8"),
+        "MINDJS": (SRC / "mind.js").read_text("utf-8"), "MIND": packed(VENDOR / "minilm.gz"),
         "SHARED": as_json(json.loads((SRC / "shared.json").read_text("utf-8"))),
         "WORDS": (VENDOR / "words.txt").read_text("utf-8").strip(),
         "VECTORS": packed(VENDOR / "words.vectors.gz"),
@@ -50,11 +53,14 @@ def example() -> str:
     data = json.loads((EXAMPLE / "rental-agreement.json").read_text("utf-8"))
     data["words"] = data["words"].split(" ")
     vectors = gzip.decompress((EXAMPLE / "rental-agreement.vectors.gz").read_bytes())
+    minds = gzip.decompress((EXAMPLE / "rental-agreement.minds.gz").read_bytes())
     shared = json.loads((SRC / "shared.json").read_text("utf-8"))
+    assert len(minds) == len(data["lines"]) * 384
     assert len(vectors) == len(data["words"]) * shared["size"]
     return fill(template(), {
         "TITLE": data["title"], "DATA": as_json(shared | data),
         "VECTORS": base64.b64encode(vectors).decode(),
+        "MINDS": base64.b64encode(minds).decode(), "MIND": packed(VENDOR / "minilm.gz"),
         "ORIGINAL": f"application/pdf|{packed(EXAMPLE / 'rental-agreement.pdf')}",
         "LIBRARY": packed(VENDOR / "web-llm.js.gz"),
     })

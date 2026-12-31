@@ -65,7 +65,8 @@ function linesOf(pages) {
     const rows = all.map((r) => ({ t: r.t.trim(), big: r.big })).filter((r) => !often(r.t) && !PAGE_NUMBER.test(r.t));
     const widest = Math.max(0, ...rows.map((r) => r.t.length)), first = rows.find((r) => r.t)?.t || "";
     if (!(open && !/[.!?:]$/.test(open) && /^\p{Ll}/u.test(first))) { close(); pageOf = i + 1; }
-    for (const { t: row, big } of rows) {
+    for (const [place, { t: row, big }] of rows.entries()) {
+      const after = rows[place + 1]?.t || "";
       if (title && !(big && row)) { // the rows of a large heading belong together
         close();
         sections.push(title);
@@ -73,7 +74,11 @@ function linesOf(pages) {
       }
       if (!row) close();
       else if (big && row.length <= 120 && /\p{L}/u.test(row)) { close(); title = `${title} ${row}`.trim(); }
-      else if (open && open.length < 0.6 * widest && !/[.,;:!?]$/.test(open) && /^\p{Lu}/u.test(row) && !HEADING.test(row)) { close(); open = row; }
+      else if (after && row.length <= 60 && row.length < 0.6 * widest && /^\p{Lu}/u.test(row) && !/[.,;:!?]$/.test(row)
+        && (!open || /[.!?:]$/.test(open)) && (/[.!?:]$/.test(after) || after.length > 1.5 * row.length) && !HEADING.test(row)) {
+        close(); // "Child lock", above the sentences about it
+        sections.push(row);
+      } else if (open && open.length < 0.6 * widest && !/[.,;:!?]$/.test(open) && /^\p{Lu}/u.test(row) && !HEADING.test(row)) { close(); open = row; }
       else if (HEADING.test(row) && (!open || /[.!?:]$/.test(open))) { close(); sections.push(row.replace(/^#+\s+/, "")); }
       else {
         open = /[a-z]-$/.test(open) && /^\p{Ll}/u.test(row) ? open.slice(0, -1) + row : `${open} ${row}`.trim();
@@ -124,6 +129,44 @@ const base64 = (bytes) => new Promise((ok, fail) => {
   reads.readAsDataURL(new Blob([bytes]));
 });
 
+// ---- What each line means, found by the small search AI in the background ----------
+const READ = `${makeMind}
+let think;
+self.onmessage = ({ data }) => {
+  if (data.model) { think = makeMind(data.model); return; }
+  self.postMessage({ first: data.first, minds: data.lines.map((line) => Int8Array.from(think(line), (x) => Math.max(-127, Math.min(127, Math.round(x * 400))))) });
+};`;
+let readers = [];
+function learn({ sections, lines }) {
+  readers.forEach((reader) => reader.terminate());
+  const all = new Int8Array(lines.length * 384), texts = lines.map((line) => (sections[line.s] ? `${sections[line.s]}: ` : "") + line.t);
+  const work = { done: 0, of: lines.length };
+  work.result = (async () => {
+    const model = new Uint8Array(await unzip("mind").arrayBuffer());
+    const program = URL.createObjectURL(new Blob([`const CORE = ${JSON.stringify(CORE)};\n${READ}`], { type: "text/javascript" }));
+    let next = 0;
+    const mine = readers = Array.from({ length: Math.min(4, Math.ceil(lines.length / 16), Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Worker(program));
+    await Promise.all(mine.map((reader) => new Promise((ok, fail) => {
+      const more = () => {
+        if (next >= texts.length) { reader.terminate(); return ok(); }
+        reader.postMessage({ first: next, lines: texts.slice(next, next += 8) });
+      };
+      reader.onerror = (event) => fail(new Error(event.message || "the search AI stopped"));
+      reader.onmessage = ({ data }) => {
+        data.minds.forEach((one, i) => all.set(one, (data.first + i) * 384));
+        work.done += data.minds.length;
+        work.tell?.();
+        more();
+      };
+      reader.postMessage({ model });
+      more();
+    })));
+    return all;
+  })();
+  work.result.catch(() => {}); // it is looked at when the page is saved
+  return work;
+}
+
 // ---- The page ---------------------------------------------------------------------
 const safe = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let now = null, busy = false;
@@ -150,7 +193,7 @@ async function open(file) {
     const text = lines.map((line) => line.t).join(" ");
     if (text.length < 20) throw problem("This document has no text to read. It may be a scan, which is only pictures of pages.");
     const letters = text.match(/\p{L}/gu) || [], latin = text.match(/\p{Script=Latin}/gu) || [];
-    now = { file, kind, sections, lines, text };
+    now = { file, kind, sections, lines, text, work: learn({ sections, lines }) };
     $("name").textContent = file.name;
     $("about").textContent = [`${pages.length.toLocaleString()} ${pages.length === 1 ? "page" : "pages"}`,
       `${lines.length.toLocaleString()} ${lines.length === 1 ? "sentence" : "sentences"}`,
@@ -175,7 +218,11 @@ async function open(file) {
 }
 
 async function build() {
-  const { file, kind, sections, lines, text } = now;
+  const { file, kind, sections, lines, text, work } = now;
+  work.tell = () => tell(`Learning the document … ${Math.round(100 * work.done / work.of)}%`, work.done / work.of);
+  work.tell();
+  const minds = await work.result;
+  work.tell = null;
   const { names, vectors } = await wordTable([...sections, text].join(" "));
   const title = $("title").value.trim() || file.name;
   const data = { ...shared, title, file: file.name, sections, lines, words: names,
@@ -184,10 +231,10 @@ async function build() {
   const parts = {
     TITLE: safe(title), DATA: JSON.stringify(data).replaceAll("<", "\\u003c"), VECTORS: await base64(vectors),
     ORIGINAL: $("original").checked ? `${kind === "pdf" ? "application/pdf" : "text/plain;charset=utf-8"}|${await base64(await file.arrayBuffer())}` : "",
-    LIBRARY: $("library").textContent,
+    MINDS: await base64(minds), MIND: $("mind").textContent, LIBRARY: $("library").textContent,
   };
   const page = new TextDecoder().decode(bytesOf($("page").textContent));
-  return page.replace(/\{\{(TITLE|DATA|VECTORS|ORIGINAL|LIBRARY)\}\}/g, (_all, name) => parts[name]);
+  return page.replace(/\{\{(TITLE|DATA|VECTORS|MINDS|MIND|ORIGINAL|LIBRARY)\}\}/g, (_all, name) => parts[name]);
 }
 
 async function save(event) {
@@ -228,4 +275,4 @@ document.ondrop = (event) => {
 $("choose").textContent = "Choose a file";
 $("choose").disabled = false;
 $("example").hidden = !location.protocol.startsWith("http"); // a saved copy has no example beside it
-window.maker = { linesOf }; // for the tests
+window.maker = { linesOf, work: () => now?.work }; // for the tests

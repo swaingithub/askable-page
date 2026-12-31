@@ -2,14 +2,15 @@
 <html lang="en">
 <!--
 Made with Askable Page (MIT licence). Inside are WebLLM by the MLC AI team and, in the tool,
-PDF.js by Mozilla (both Apache Licence 2.0, https://www.apache.org/licenses/LICENSE-2.0), and
+PDF.js by Mozilla, and the search model all-MiniLM-L6-v2 by Sentence Transformers in a smaller form
+(all Apache Licence 2.0, https://www.apache.org/licenses/LICENSE-2.0), and
 word meanings from potion-multilingual-128M by Minish (MIT licence).
 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- No address at all is allowed, so a document can't leave this computer. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <title>Askable Page: make a page that answers questions</title>
 <meta name="description" content="Drop a PDF and save it as one web page that answers questions and marks the line. No server, no account, no API key.">
 <meta property="og:type" content="website">
@@ -77,11 +78,13 @@ a{color:inherit;text-underline-offset:3px}
 <script type="application/json" id="shared">{{SHARED}}</script>
 <script type="text/plain" id="words">{{WORDS}}</script>
 <script type="text/plain" id="vectors">{{VECTORS}}</script>
+<script type="text/plain" id="mind">{{MIND}}</script>
 <script type="text/plain" id="page">{{PAGE}}</script>
 <script type="text/plain" id="pdf">{{PDF}}</script>
 <script type="text/plain" id="pdfworker">{{PDFWORKER}}</script>
 <script type="text/plain" id="library">{{LIBRARY}}</script>
 <script type="module">
+{{MINDJS}}
 {{SCRIPT}}
 </script>
 </body>

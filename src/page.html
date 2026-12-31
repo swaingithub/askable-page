@@ -2,7 +2,8 @@
 <html lang="en">
 <!--
 Made with Askable Page (MIT licence). Inside are WebLLM by the MLC AI team and, in the tool,
-PDF.js by Mozilla (both Apache Licence 2.0, https://www.apache.org/licenses/LICENSE-2.0), and
+PDF.js by Mozilla, and the search model all-MiniLM-L6-v2 by Sentence Transformers in a smaller form
+(all Apache Licence 2.0, https://www.apache.org/licenses/LICENSE-2.0), and
 word meanings from potion-multilingual-128M by Minish (MIT licence).
 -->
 <head>
@@ -49,7 +50,12 @@ button.main:disabled{opacity:.45;cursor:default}
 .note{color:var(--dim);font-size:14px;margin:0}
 .note.wrong{color:var(--wrong)}
 h3{font-size:14px;font-weight:600;color:var(--dim);margin:18px 0 8px}
-.found{list-style:none;margin:0;padding:0}
+.found{list-style:none;margin:0 0 10px;padding:0}
+.found li:first-child button{border-top:0;padding-top:2px;font-size:20px;line-height:1.45}
+.found li:first-child q{background:var(--mark);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:2px 3px;border-radius:2px}
+.found .rest{border-top:1px solid var(--line);padding-top:10px;color:var(--dim);font-size:14px}
+#said{border-top:1px solid var(--line);margin-top:16px}
+.small{font-size:14px;color:var(--dim);margin-top:14px}
 .found button{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-top:1px solid var(--line);padding:10px 0;font:16px/1.5 var(--read)}
 .found button:hover q{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .found q{quotes:none}.found small{display:block;font:13px/1.4 var(--ui);color:var(--dim);margin-top:2px}
@@ -74,14 +80,18 @@ progress{width:100%;height:6px;accent-color:var(--ink);margin-bottom:10px}
       <label for="question">Ask this document</label>
       <div><input type="text" id="question" autocomplete="off" maxlength="400" placeholder="Type a question"><button class="main" id="go" disabled>Ask</button></div>
     </form>
-    <div class="tries" id="tries"></div>
     <section id="result" hidden aria-live="polite">
       <p class="asked" id="asked"></p>
-      <div class="answer" id="answer"></div>
-      <p class="note" id="note"></p>
-      <h3 id="where">In the document</h3>
       <ul class="found" id="found"></ul>
+      <p class="note" id="hint"></p>
+      <div id="said" hidden>
+        <h3>In short</h3>
+        <div class="answer" id="answer"></div>
+        <p class="note" id="note"></p>
+      </div>
+      <button class="link small" id="link" type="button" hidden>Copy a link to this question</button>
     </section>
+    <nav id="more" aria-label="Questions"><h3 id="moretitle" hidden>More questions</h3><div class="tries" id="tries"></div></nav>
     <div class="ai" id="ai">
       <progress id="bar" max="1" hidden aria-label="Getting the AI ready"></progress>
       <p id="state" role="status"></p>
@@ -97,9 +107,13 @@ progress{width:100%;height:6px;accent-color:var(--ink);margin-bottom:10px}
 </div>
 <script type="application/json" id="data">{{DATA}}</script>
 <script type="text/plain" id="vectors">{{VECTORS}}</script>
+<script type="text/plain" id="minds">{{MINDS}}</script>
+<script type="text/plain" id="mind">{{MIND}}</script>
 <script type="text/plain" id="original">{{ORIGINAL}}</script>
 <script type="text/plain" id="library">{{LIBRARY}}</script>
 <script type="module">
+{{MINDJS}}
+{{SEARCH}}
 {{SCRIPT}}
 </script>
 </body>

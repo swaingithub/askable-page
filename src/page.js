@@ -1,96 +1,17 @@
 // A document that answers questions. Everything happens in this page: the search
-// is below, and the AI (once the reader has downloaded it) runs on this computer.
+// and the AI (once the reader has downloaded it) runs on this computer.
 const $ = (id) => document.getElementById(id);
 const doc = JSON.parse($("data").textContent);
 const bytesOf = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-// ---- Words ----------------------------------------------------------------
-const STOP = new Set(doc.stop), ASKING = new Set(doc.asking);
-const stem = (w) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y`
-  : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
-const words = (text) => (text.toLowerCase().normalize("NFC").match(/[\p{L}\p{M}\p{N}]+/gu) || [])
-  .filter((w) => !STOP.has(w)).map(stem);
-
-// The meaning of a text is the average of its words: "trash" is close to "rubbish".
+// The search is in search.js, which stands above this in the finished page.
 const table = new Int8Array(bytesOf($("vectors").textContent).buffer);
-const rowOf = new Map(doc.words.map((word, row) => [word, row]));
-function meaning(text) {
-  const sum = new Float32Array(doc.size);
-  for (const part of text.match(/[\p{L}\p{M}\p{N}]+|[!-/:-@[-`{-~]/gu) || []) {
-    const row = rowOf.get(part.toLowerCase()); // "Rubbish is ..." is about rubbish
-    if (row !== undefined) for (let i = 0; i < doc.size; i++) sum[i] += table[row * doc.size + i];
-  }
-  return unit(sum);
-}
-function unit(v) {
-  const length = Math.hypot(...v) || 1;
-  return v.map((x) => x / length);
-}
-function dot(a, b) {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
-  return sum;
-}
-const telling = (text) => text.replace(/[?,;:]/g, " ").split(/\s+/).filter((w) => words(w).length).join(" ");
-function meaningOfQuestion(text) { // as it is, and only its words that say something
-  const [a, b] = [meaning(text), meaning(telling(text))];
-  return unit(a.map((x, i) => x + b[i]));
-}
-
-// ---- Search ---------------------------------------------------------------
-const spelled = (text) => [...new Set((text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter((w) => words(w).length))];
-const vectorOf = new Map();
-const like = (a, b) => { // how much two words mean the same
-  for (const w of [a, b]) if (!vectorOf.has(w)) vectorOf.set(w, meaning(w));
-  return dot(vectorOf.get(a), vectorOf.get(b));
-};
-const lines = doc.lines.map((line, n) => ({
-  spelled: spelled(line.t),
-  ...line, n, words: words(line.t), meaning: meaning(line.t), title: doc.sections[line.s],
-}));
-for (const line of lines) {
-  line.often = new Map();
-  for (const w of line.words) line.often.set(w, (line.often.get(w) || 0) + 1);
-}
-const everyWord = [...new Set(lines.flatMap((line) => line.spelled))];
-const titles = doc.sections.map((name) => ({ words: words(name), meaning: meaning(name) }));
-const having = new Map();
-for (const line of lines) for (const w of new Set(line.words)) having.set(w, (having.get(w) || 0) + 1);
-const average = lines.reduce((sum, line) => sum + line.words.length, 0) / lines.length || 1;
-const rare = (w) => Math.log(1 + (lines.length - (having.get(w) || 0) + 0.5) / ((having.get(w) || 0) + 0.5));
-
-function rank(question) {
-  const asked = words(question), wanted = meaningOfQuestion(question);
-  const ceiling = asked.reduce((sum, w) => sum + rare(w), 0) * 2.5 || 1;
-  const close = lines.map((line) => dot(line.meaning, wanted));
-  const mean = close.reduce((a, b) => a + b, 0) / close.length;
-  const spread = Math.sqrt(close.reduce((sum, c) => sum + (c - mean) ** 2, 0) / close.length) || 1;
-  // Words the document never uses count where it has one that means about the same.
-  const others = unsaid(question);
-  const alike = others.map((w) => [rare(words(w)[0]),
-    new Map(everyWord.map((x) => [x, like(w, x)]).filter(([, best]) => best >= 0.45))]);
-  const own = lines.map((line, i) => {
-    let score = 0;
-    for (const w of asked) {
-      const often = line.often.get(w);
-      if (often) score += rare(w) * often * 2.5 / (often + 1.5 * (0.25 + 0.75 * line.words.length / average));
-    }
-    for (const [worth, near] of alike) {
-      const best = near.size ? Math.max(0, ...line.spelled.map((x) => near.get(x) || 0)) : 0;
-      if (best) score += 2.5 * worth * (best - 0.3) / 0.7;
-    }
-    return Math.min(2 * score / ceiling, 1) + 0.5 * Math.min(Math.max((close[i] - mean) / spread / 4, 0), 1);
-  });
-  const sections = titles.map((title) => {
-    const about = asked.filter((w) => !ASKING.has(w));
-    const named = about.filter((w) => title.words.includes(w)).length / (about.length || 1);
-    return 0.3 * named + 0.3 * Math.max(0, dot(title.meaning, wanted));
-  });
-  return lines.map((line, i) => {
-    const near = Math.max(0, ...[i - 1, i + 1].filter((n) => lines[n]?.s === line.s).map((n) => own[n]));
-    return { line, score: own[i] + 0.45 * near * (own[i] > 0.1 ? 1 : 0.6) + sections[line.s] };
-  }).sort((a, b) => b.score - a.score);
-}
+const minds = Int8Array.from(bytesOf($("minds").textContent)); // what each line means
+let mind = null; // the small search AI: a moment after the page opens
+const { rank, words, spelled, meaning, dot, like, rare, having, lines, titles, everyWord, ASKING } = makeSearch(doc, table, minds, (question) => mind?.(question));
+const LOOK = { floor: 0.85, least: 120, most: 900 }; // the lines that the AI gets first
+const FITS = 2.6; // from this score on, a line answers even when it uses other words
+const SURE = 2.2; // below this score, the document may not answer the question
 
 function choose(ranked, { floor, least, most }) {
   const kept = [];
@@ -143,7 +64,7 @@ function jobFor(question, again = false) {
     chosen = lines.filter((line) => line.s === best);
     if (chosen.reduce((sum, line) => sum + line.t.length, 0) > 3_600) chosen = choose(ranked.filter((r) => r.line.s === best), { floor: 0, least: 0, most: 3_600 });
   } else if (again === "best") chosen = choose(ranked.slice(0, 2), { floor: 0.5, least: 0, most: 1_000 });
-  else chosen = choose(ranked, again ? { floor: 0, least: 0, most: 4_000 } : { floor: 0.65, least: 300, most: 1_400 });
+  else chosen = choose(ranked, again ? { floor: 0, least: 0, most: 4_000 } : LOOK);
 
   let context = "", section = -1;
   for (const line of chosen) {
@@ -152,10 +73,11 @@ function jobFor(question, again = false) {
     section = line.s;
   }
   const gone = kind === "short" || again ? missing(question, chosen) : [];
-  const note = gone.length && !again
+  const other = kind === "short" && ranked[0].score >= FITS; // "synthetics" for "laundry"
+  const note = gone.length && !again && !other
     ? `\nThe CONTEXT never mentions: ${gone.join(", ")}. Answer only if it clearly says the same in other words.` : "";
   return { question, kind, again, chosen, ranked, gone, messages: [
-    { role: "system", content: doc.prompts[kind] },
+    { role: "system", content: doc.prompts[other ? "again" : kind] },
     { role: "user", content: `CONTEXT:\n${context}\n\nQUESTION: ${question}${note}` },
   ] };
 }
@@ -186,6 +108,7 @@ function checked(text, job) {
     text = half[1][0].toUpperCase() + half[1].slice(1);
     if (sourceOf(text, job)[0]?.line !== job.ranked[0].line) return "";
   }
+  text = text.replace(/,? (as|which is) (stated|mentioned|described|specified|written|noted) (in|by) [^.\n]*/gi, "");
   if (!text || NOT_THERE.test(text)) return "";
   if (/\b(implies|implying|suggests|presumably|probably)\b/i.test(text) && !/\b(implies|suggests|probably)\b/i.test(job.chosen.map((line) => line.t).join(" "))) return ""; // a guess
   const source = job.chosen.map((line) => `${line.title} ${line.t}`).join(" ");
@@ -227,7 +150,8 @@ function rightLine(text, job) {
     const often = job.chosen.filter((line) => line.words.includes(w)).length;
     return w.length > 2 && !ASKING.has(w) && often > 0 && often <= 2;
   });
-  const said = words(text), [source] = sourceOf(text, job);
+  const said = words(text), [source] = sourceOf(text, job), top = job.ranked[0].score;
+  if (source && top >= SURE && job.ranked.slice(0, 3).some((r) => r.line === source.line && r.score >= 0.9 * top)) return true;
   if (telling.length && !telling.some((w) => said.includes(w) || source?.line.words.includes(w))) return false;
   // "Internet" is nowhere in the document, so an answer about water needs a reason:
   // the line fits best of all, or has a word that means about the same.
@@ -445,6 +369,7 @@ function show(list, scroll) { // marks the lines in the document, the best one s
   list.forEach((line, i) => {
     const there = $(`line-${line.n}`);
     there.className = i ? "at" : "best";
+    if (i > 2) return;
     const button = make("button", make("li", $("found")));
     make("q", button, line.t);
     make("small", button, line.title ? `${line.title} (page ${line.p})` : `Page ${line.p}`);
@@ -454,7 +379,8 @@ function show(list, scroll) { // marks the lines in the document, the best one s
       there.scrollIntoView({ block: "center" });
     };
   });
-  $("where").hidden = !list.length;
+  if (list.length > 3) make("li", $("found"), `${list.length - 3} more ${list.length === 4 ? "line is" : "lines are"} marked in the document.`, "rest");
+  shown = list;
   const wide = matchMedia("(min-width:901px)").matches;
   if (scroll && list.length && wide) $(`line-${list[0].n}`).scrollIntoView({ block: "center" });
 }
@@ -473,6 +399,15 @@ function format(text) { // only elements and text, so nothing in an answer can r
 }
 
 const note = (text, wrong = false) => { $("note").textContent = text; $("note").className = wrong ? "note wrong" : "note"; };
+let shown = [];
+const asked = []; // in this visit, the newest first; it is saved nowhere
+
+function questions() { // what else could be asked: earlier questions, then the suggested ones
+  const list = [...new Set([...asked, ...doc.ask])].filter((one) => one !== current?.question).slice(0, 5);
+  $("tries").replaceChildren();
+  for (const one of list) make("button", $("tries"), one, "link").onclick = () => ask(one);
+  $("moretitle").hidden = !current || !list.length;
+}
 
 function ask(question) {
   question = question.trim();
@@ -481,27 +416,36 @@ function ask(question) {
   if (matchMedia("(min-width:901px)").matches) $("question").select(); // so the next one replaces it
   if (current && !current.done) { current.done = true; ai.engine?.interruptGenerate(); }
   current = jobFor(question);
+  if (asked.includes(question)) asked.splice(asked.indexOf(question), 1);
+  asked.unshift(question);
+  questions();
   $("result").hidden = false;
-  $("tries").hidden = true;
+  $("said").hidden = true;
   $("asked").textContent = question;
-  format("");
-  const best = current.kind === "explain" ? current.chosen : current.ranked.slice(0, 3).filter((r, _i, all) => r.score >= 0.55 * all[0].score).map((r) => r.line);
+  $("link").textContent = "Copy a link to this question";
+  const { kind, ranked, chosen } = current;
+  const best = kind === "explain" ? chosen : kind === "summary" ? [] : ranked.slice(0, 3).filter((r, _i, all) => r.score >= 0.8 * all[0].score).map((r) => r.line);
   show(best, true);
+  $("hint").textContent = hint(current, best.length);
   if (ai.phase === "ready") write(current);
-  else {
-    const unknown = unsaidOf(current);
-    note(`${ai.phase === "loading" ? "The AI is starting. Until then: " : ""}${unknown
-      ? `The document doesn't use the word ${unknown}. These lines come closest, but may not answer you.`
-      : "These lines fit your question best."}`);
-  }
   if (ai.phase === "stored") load();
 }
 
-const unsaidOf = (job) => (job.kind === "summary" ? [] : unsaid(job.question)).slice(0, 3)
-  .map((word) => `"${word}"`).join(" or ");
+const unsaidOf = (job) => unsaid(job.question).slice(0, 3).map((word) => `"${word}"`).join(" or ");
+
+function hint({ kind, ranked, question }, count, looked = false) { // how sure the search is
+  if (kind === "summary") return ai.phase === "no" || ai.phase === "absent" ? "A summary needs the AI below. Without it, ask about one thing in the document." : "";
+  const other = unsaidOf({ question });
+  // When the AI found nothing either and a word is missing, a good score can be wrong.
+  if (kind === "explain" || (ranked[0].score >= SURE && !(looked && other))) return "";
+  return `${looked ? "I found no clear answer. " : ""}${other ? `The document doesn't use the word ${other}. ` : ""}${
+    count === 1 ? "This line" : "These lines"} ${count === 1 ? "comes" : "come"} closest.`;
+}
 
 function write(job) {
+  format("");
   note("Writing …");
+  $("said").hidden = false;
   queue = queue.then(async () => {
     if (job !== current || job.done) return;
     try {
@@ -510,17 +454,15 @@ function write(job) {
       job.done = true;
       if (text) {
         format(text);
-        let from = sourceOf(text, used).map((r) => r.line);
-        if (!from.length) from = job.ranked.slice(0, 2).map((r) => r.line);
-        show((used.kind === "explain" ? from : from.slice(0, 3)), true);
-        const other = unsaidOf(job);
-        note(`${other ? `The document doesn't use the word ${other}. ` : ""}Written by a small AI on this computer. It can be wrong, so check the marked lines.`);
-      } else {
-        const near = job.ranked.slice(0, 2).filter((r) => r.score >= 0.45).map((r) => r.line);
-        format(near.length ? "The AI found no clear answer." : doc.none);
-        show(near, false);
-        const other = unsaidOf(job);
-        note(`${other ? `The document doesn't use the word ${other}. ` : ""}${near.length ? "These lines come closest:" : "Try asking with other words."}`);
+        const from = sourceOf(text, used).map((r) => r.line);
+        // The line it comes from is always among those that are shown.
+        if (from.length && job.kind === "short" && !shown.includes(from[0])) show([from[0], ...shown].slice(0, 3), true);
+        if (from.length && job.kind === "summary") show(from, false);
+        if (job.kind === "short" && job.ranked[0].score < SURE) $("hint").textContent = "";
+        note("Written by a small AI on this computer. It can be wrong. The marked lines are what counts.");
+      } else { // the lines have to speak for themselves
+        $("said").hidden = true;
+        $("hint").textContent = job.kind === "summary" ? "The AI could not write a summary. Ask about one thing in the document." : hint(job, shown.length, true);
       }
     } catch (error) {
       if (job !== current) return;
@@ -528,7 +470,7 @@ function write(job) {
       drop();
       Object.assign(ai, { phase: "stored", why: explain(error) });
       format("");
-      note("The AI stopped. These lines fit your question best.", true);
+      note("The AI stopped. The marked lines still fit your question.", true);
       draw();
     }
   });
@@ -559,10 +501,22 @@ $("get").onclick = () => load();
 $("have").onclick = () => $("file").click();
 $("file").onchange = () => { if ($("file").files[0]) bring($("file").files[0]); };
 $("remove").onclick = () => remove();
-for (const question of doc.ask) make("button", $("tries"), question, "link").onclick = () => ask(question);
+questions();
 $("opening").remove();
 paper();
+try {
+  mind = makeMind(new Uint8Array(await new Response(new Blob([bytesOf($("mind").textContent)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
+} catch (error) { console.warn("The search uses words only:", error); }
 $("go").disabled = false;
+// A link can open the page with a question: page.html#ask=... The part after "#" is never sent.
+const linked = () => { try { return decodeURIComponent(location.hash.match(/^#ask=(.+)/)?.[1] || "").slice(0, 400); } catch { return ""; } };
+$("link").hidden = !location.protocol.startsWith("http") || !navigator.clipboard;
+$("link").onclick = async () => {
+  await navigator.clipboard.writeText(`${location.href.split("#")[0]}#ask=${encodeURIComponent(current.question)}`);
+  $("link").textContent = "Link copied";
+};
+if (linked()) ask(linked());
+window.onhashchange = () => { if (linked()) ask(linked()); };
 draw();
 check();
-window.askable = { ask, rank, jobFor, answer, checked, sourceOf, like, ai }; // for the tests
+window.askable = { LOOK, say, ask, rank, jobFor, answer, checked, sourceOf, like, ai }; // for the tests
