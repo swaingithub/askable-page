@@ -48,13 +48,42 @@ function missing(question, chosen) {
   }).slice(0, 5);
 }
 
+// Words that name the document as a whole: "company policy" in one called "Company policies".
+const WHOLE = new Set(words(`${doc.title} ${doc.file.replace(/\.\w+$/, "")} ${doc.sections.length < 4 ? doc.sections.join(" ") : ""}
+  document agreement contract policy policies rule text page file report guide manual book handbook content contents topic section chapter`));
+
 function kindOf(question) {
+  const about = words(question).filter((w) => !ASKING.has(w));
+  if ((about.length || /\b(rules|policies|topics|contents)\b/i.test(question)) && about.every((w) => WHOLE.has(w)) && !/\b(when|where|who|how (much|many|long|often)|can|may|must)\b/i.test(question)) return "summary";
   if (/\b(summar\w+|overview)\b|what('s| is) (this|the) (document|agreement|text|page|file)( about)?\W*$/i.test(question)) return "summary";
   return /\b(explain|describe|tell me (more )?about|in detail|rules)\b/i.test(question) ? "explain" : "short";
 }
 
+// "comapny" is "company": a word nobody knows becomes one of the document that differs in one
+// letter, or in two that changed places.
+function repair(question) {
+  return question.replace(/\p{L}{4,}/gu, (typed) => {
+    const w = typed.toLowerCase();
+    if (having.has(words(w)[0]) || WHOLE.has(words(w)[0]) || isWord(w) || !words(w).length) return typed;
+    return [...everyWord, ...titleWords].find((x) => x.length > 3 && near(w, x)) || typed;
+  });
+}
+const knownWords = new Set(doc.words);
+// "protects" is right when "protect" is a word.
+const isWord = (w) => [w, w.replace(/(e?s|e?d|ing|ly|er|or|ion)$/, ""), w.replace(/(s|d|ing|ion)$/, "e"), w.replace(/s$/, "")]
+  .some((x) => x.length > 3 && knownWords.has(x));
+const titleWords = spelled(`${doc.title} ${doc.sections.join(" ")}`);
+function near(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const rest = (x, n) => x.slice(i + n);
+  return rest(a, 1) === rest(b, 1) || rest(a, 1) === rest(b, 0) || rest(a, 0) === rest(b, 1)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(a, 2) === rest(b, 2));
+}
+
 function jobFor(question, again = false) {
-  const ranked = rank(question);
+  const ranked = rank(question = repair(question));
   let kind = again ? "again" : kindOf(question), chosen;
   if (kind === "summary") chosen = overview(5_000);
   else if (kind === "explain") { // the whole section that fits best
@@ -344,26 +373,67 @@ const make = (tag, parent, text = "", name = "") => {
 
 function paper() {
   const box = $("document"), pages = lines.at(-1).p;
+  $("name").textContent = doc.title;
+  $("pages").textContent = `${pages} ${pages === 1 ? "page" : "pages"}`;
   make("h1", box, doc.title);
-  const about = make("p", box, `${pages} ${pages === 1 ? "page" : "pages"}. Made from ${doc.file} on ${doc.made}. `, "about");
-  if (!$("original").textContent.trim()) return fillPaper(box);
-  const open = make("button", about, "Open the original", "link");
-  open.onclick = () => {
+  make("p", box, `Made from ${doc.file} on ${doc.made}.`, "about");
+  $("open").hidden = !$("original").textContent.trim();
+  $("open").onclick = () => {
     const [kind, body] = $("original").textContent.split("|");
     window.open(URL.createObjectURL(new Blob([bytesOf(body)], { type: kind })), "_blank");
   };
-  fillPaper(box);
-}
-
-function fillPaper(box) {
   let section = 0, block = null, page = 1, row;
+  const heads = [];
   for (const line of lines) {
     if (line.p !== page) { make("p", box, `Page ${line.p}`, "page"); page = line.p; block = null; }
-    if (line.s !== section) { make("h2", box, line.title); section = line.s; block = null; }
+    if (line.s !== section) { heads.push([line.title, make("h2", box, line.title)]); section = line.s; block = null; }
     if (line.b !== block) { row = make("p", box); block = line.b; }
     make("span", row, line.t).id = `line-${line.n}`;
     row.append(" ");
   }
+  if (heads.length < 3) heads.splice(0, 9, ...subjects().map(([name, line]) => [name, $(`line-${line.n}`)]));
+  if (heads.length > 2) contents(heads);
+}
+
+function contents(heads) { // the sections at the side, with the one that is being read
+  $("contents").hidden = false;
+  const entry = heads.map(([name, head]) => {
+    const button = make("button", $("contents"), name);
+    button.onclick = () => head.scrollIntoView({ block: head.localName === "h2" ? "start" : "center" });
+    return [head, button];
+  });
+  const mark = () => {
+    const [now] = entry.findLast(([head]) => head.getBoundingClientRect().top < innerHeight * 0.35) || [];
+    for (const [head, button] of entry) button.toggleAttribute("aria-current", head === now);
+  };
+  let waiting = false;
+  addEventListener("scroll", () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; mark(); });
+  }, { passive: true });
+  mark();
+}
+
+// What a document is about, for a question about all of it: its sections, or in a list of
+// rules the words before each colon ("Laptops: the company ...").
+function subjects() {
+  const heads = doc.sections.map((name, s) => [name, lines.find((line) => line.s === s)]).filter(([name, line]) => name && line);
+  if (heads.length > 3) return heads.slice(0, 14);
+  return lines.map((line) => [line.t.match(/^(\p{Lu}[^:.]{2,32}):\s/u)?.[1], line]).filter(([name]) => name).slice(0, 14);
+}
+
+function covers() {
+  const list = subjects();
+  $("covers").replaceChildren();
+  for (const [name, line] of list) {
+    make("button", $("covers"), name).onclick = () => {
+      show([line], true);
+      $("from").hidden = $("found").hidden = false;
+      $(`line-${line.n}`).scrollIntoView({ block: "center" });
+    };
+  }
+  $("topics").hidden = !list.length;
 }
 
 function show(list, scroll) { // marks the lines in the document, the best one strongest
@@ -424,8 +494,10 @@ function related(ranked) {
 function questions() { // what else could be asked: earlier questions, then the suggested ones
   const list = [...new Set([...asked, ...doc.ask])].filter((one) => one !== current?.question).slice(0, 5);
   $("tries").replaceChildren();
-  for (const one of list) make("button", $("tries"), one, "link").onclick = () => ask(one);
-  $("moretitle").hidden = !current || !list.length;
+  for (const one of list) make("button", $("tries"), one).onclick = () => ask(one);
+  $("moretitle").textContent = current ? "Ask something else" : "Try one of these";
+  $("more").className = current ? "" : "first";
+  $("more").hidden = !list.length;
 }
 
 function ask(question) {
@@ -445,6 +517,8 @@ function ask(question) {
   const { kind, ranked, chosen } = current;
   const best = kind === "explain" ? chosen : kind === "summary" ? [] : related(ranked);
   show(best, true);
+  $("topics").hidden = true;
+  if (kind === "summary") covers();
   $("hint").textContent = hint(current, best.length);
   if (ai.phase === "ready") write(current);
   if (ai.phase === "stored") load();
@@ -453,7 +527,7 @@ function ask(question) {
 const unsaidOf = (job) => unsaid(job.question).slice(0, 3).map((word) => `"${word}"`).join(" or ");
 
 function hint({ kind, ranked, question }, count, looked = false) { // how sure the search is
-  if (kind === "summary") return ai.phase === "no" || ai.phase === "absent" ? "A summary needs the AI below. Without it, ask about one thing in the document." : "";
+  if (kind === "summary") return subjects().length ? "" : "Ask about one thing in the document.";
   const other = unsaidOf({ question });
   // When the AI found nothing either and a word is missing, a good score can be wrong.
   if (kind === "explain" || (ranked[0].score >= SURE && !(looked && other))) return "";
@@ -480,12 +554,11 @@ function write(job) {
           const near = shown.filter((line) => line.s === from[0].s);
           if (near.length < shown.length && near[0] === from[0]) show(near, false);
         }
-        if (from.length && job.kind === "summary") show(from, false);
         if (job.kind === "short" && job.ranked[0].score < SURE) $("hint").textContent = "";
         note("Written by AI. If in doubt, the yellow line counts.");
       } else { // the lines have to speak for themselves
         $("said").hidden = true;
-        $("hint").textContent = job.kind === "summary" ? "The AI could not write a summary. Ask about one thing in the document." : hint(job, shown.length, true);
+        $("hint").textContent = job.kind === "summary" ? hint(job, 0) : hint(job, shown.length, true);
       }
     } catch (error) {
       if (job !== current) return;
@@ -503,10 +576,10 @@ function draw() {
   const { phase, model, busy } = ai;
   $("state").textContent = busy ? `${busy} … ${Math.round(ai.progress * 100)}%` : ai.why || {
     checking: "Checking this browser …",
-    absent: "Search works now. For written answers, download an AI once. It runs on this computer, so your questions stay here.",
+    absent: "Want answers in full sentences? Download an AI once. It runs on this computer, so your questions stay here.",
     stored: "The AI is on this computer.",
     loading: `${ai.first ? "Downloading" : "Starting"} the AI … ${Math.round(ai.progress * 100)}%${ai.first ? `. ${ai.progress < 0.05 ? "The first part takes longest. " : ""}Keep this page open.` : ""}`,
-    ready: "The AI runs on this computer. Your questions stay here.",
+    ready: "The AI runs on this computer, so your questions stay here.",
   }[phase];
   $("bar").hidden = !busy && phase !== "loading";
   $("bar").value = ai.progress;
@@ -515,6 +588,7 @@ function draw() {
   $("remove").hidden = Boolean(busy) || !["stored", "ready"].includes(phase);
   $("get").textContent = phase === "stored" ? "Try again" : "Download";
   $("model").value = model.key;
+  $("ai").className = phase === "ready" ? "ai ready" : "ai";
 }
 
 for (const model of doc.models) make("option", $("model"), `${model.name}, ${model.gb}${model.key === "light" ? ", more mistakes" : ""}`).value = model.key;
